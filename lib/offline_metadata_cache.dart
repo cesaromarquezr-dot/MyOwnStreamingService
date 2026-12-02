@@ -19,7 +19,8 @@ class OfflineMetadataCache {
 
   static const Set<String> _allowedFields = <String>{
     'id', 'title', 'type', 'imageUrl', 'description', 'releaseYear', 'accessibleProfileIds',
-    'rating', 'ratingReason', 'audienceRating', 'audienceReviewCount',
+    'rating', 'ratingReason', 'contentRating', 'audienceRating', 'audienceReviewCount',
+    'runtimeMinutes',
     'addedAt', 'addedSource', 'originalTitle', 'originalLanguage',
     'countryOfOrigin', 'canonicalTitle', 'language', 'franchiseName',
     'franchiseType', 'franchiseOrder', 'actors', 'characters', 'directors', 'writers',

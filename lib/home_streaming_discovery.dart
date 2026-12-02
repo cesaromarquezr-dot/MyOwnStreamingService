@@ -31,6 +31,7 @@ import 'profile_content_safety.dart';
 import 'localization.dart';
 import 'player.dart';
 import 'physical_media_library.dart';
+import 'home_owned_media_showcase.dart' show HomeOwnedMediaFormat;
 import 'recommendation_ownership.dart';
 import 'widgets/media_case_3d_view.dart';
 import 'media_recommendation_kinds.dart';
@@ -215,8 +216,6 @@ class HomeBrowseNavigation extends StatelessWidget {
   final VoidCallback onComingSoon;
   final VoidCallback onWrapped;
   final VoidCallback onMyMediaHub;
-  final VoidCallback onIdentifySong;
-  final VoidCallback onIdentifyMedia;
   final ValueChanged<DiscFormat> onDiscFormat;
 
   const HomeBrowseNavigation({
@@ -228,8 +227,6 @@ class HomeBrowseNavigation extends StatelessWidget {
     required this.onComingSoon,
     required this.onWrapped,
     required this.onMyMediaHub,
-    required this.onIdentifySong,
-    required this.onIdentifyMedia,
     required this.onDiscFormat,
   });
 
@@ -240,6 +237,13 @@ class HomeBrowseNavigation extends StatelessWidget {
     final library = AppController.instance.library
         .where((media) => media.isAccessibleTo(profile))
         .toList(growable: false);
+    final formatCounts = <String, int>{
+      for (final format in PhysicalMediaLibraryScreen.browseFormats)
+        format.sourceType: library
+            .where((media) =>
+                HomeOwnedMediaFormat.matchesFormat(media, format.sourceType))
+            .length,
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 2),
       child: SizedBox(
@@ -261,17 +265,14 @@ class HomeBrowseNavigation extends StatelessWidget {
               _tab('Shows', onTap: onShows),
               const SizedBox(width: 7),
               _tab('Music', onTap: onMusic),
-              for (final format in PhysicalMediaLibraryScreen.formats) ...[
+              for (final format in PhysicalMediaLibraryScreen.browseFormats)
+                if (formatCounts[format.sourceType]! > 0) ...[
                 const SizedBox(width: 7),
                 _tab(
-                  '${format.label}: ${library.where((media) => matchesDiscType(media.discType, format.sourceType)).length}',
+                  '${format.label}: ${formatCounts[format.sourceType]}',
                   onTap: () => onDiscFormat(format),
                 ),
               ],
-              const SizedBox(width: 7),
-              _tab('Identify Song', onTap: onIdentifySong),
-              const SizedBox(width: 7),
-              _tab('Identify Movie / Show', onTap: onIdentifyMedia),
               const SizedBox(width: 7),
               _tab('Entertainment Wrapped', onTap: onWrapped),
               const SizedBox(width: 7),

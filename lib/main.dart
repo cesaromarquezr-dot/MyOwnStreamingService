@@ -91,7 +91,6 @@ import 'profiles_permissions_hub.dart';
 import 'coming_soon_release_screen.dart';
 import 'song_identification_screen.dart';
 import 'watch_history_calendar.dart';
-import 'dialogue_search.dart';
 import 'screens/my_media_hub_screen.dart';
 import 'discovery_center.dart';
 import 'performer_universe.dart';
@@ -5507,10 +5506,6 @@ void _showGlobalMore() {
         push(const WatchHistoryCalendarScreen(),
             routeName: '/app/page/watch-history');
       },
-      onDialogueSearch: () {
-        Navigator.of(sheetContext).pop();
-        push(const DialogueSearchScreen(), routeName: '/app/media/identify');
-      },
       onGroupRecommendations: () {
         Navigator.of(sheetContext).pop();
         push(const RecommendationCompetitionScreen(),
@@ -5920,7 +5915,6 @@ class _MoreActionsSheet extends StatelessWidget {
   final VoidCallback onAccessibilityOffline;
   final VoidCallback onPlaybackQueue;
   final VoidCallback onHistoryCalendar;
-  final VoidCallback onDialogueSearch;
   final VoidCallback onGroupRecommendations;
   final VoidCallback onEntertainmentStudio;
   final VoidCallback onInnovationHub;
@@ -5950,7 +5944,6 @@ class _MoreActionsSheet extends StatelessWidget {
     required this.onAccessibilityOffline,
     required this.onPlaybackQueue,
     required this.onHistoryCalendar,
-    required this.onDialogueSearch,
     required this.onGroupRecommendations,
     required this.onEntertainmentStudio,
     required this.onInnovationHub,
@@ -6075,11 +6068,6 @@ class _MoreActionsSheet extends StatelessWidget {
               'Watch History',
               'Browse completed viewing and listening by date',
               onHistoryCalendar),
-          _moreCard(
-              Icons.subtitles_rounded,
-              'Identify Movie or Show',
-              'Find a title from remembered dialogue, a scene, or a description',
-              onDialogueSearch),
           _moreCard(Icons.radar_rounded, 'Firefly',
               'Identify songs, movies and TV shows from nearby audio or the camera',
               () {
@@ -6633,9 +6621,11 @@ class _HomeScreenState extends State<HomeScreen>
                 MaterialPageRoute<void>(
                   settings: RouteSettings(
                     name:
-                        '/app/physical-media/${format.sourceType.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}',
+                        '/app/${format.usesDisplayFormat ? 'format' : 'physical-media'}/${format.sourceType.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}',
                   ),
-                  builder: (_) => PhysicalMediaFormatScreen(format: format),
+                  builder: (_) => PhysicalMediaFormatScreen(
+                    format: format,
+                  ),
                 ),
               ),
               onMyTv: () => Navigator.push(
@@ -6650,20 +6640,6 @@ class _HomeScreenState extends State<HomeScreen>
                 MaterialPageRoute<void>(
                   settings: const RouteSettings(name: '/app/coming-soon'),
                   builder: (_) => const ComingSoonReleaseScreen(),
-                ),
-              ),
-              onIdentifySong: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  settings: const RouteSettings(name: '/app/music/identify'),
-                  builder: (_) => const SongIdentificationScreen(),
-                ),
-              ),
-              onIdentifyMedia: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  settings: const RouteSettings(name: '/app/media/identify'),
-                  builder: (_) => const DialogueSearchScreen(),
                 ),
               ),
               onWrapped: () => Navigator.push(

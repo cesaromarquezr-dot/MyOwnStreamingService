@@ -18,6 +18,7 @@ class MediaCase3DView extends StatelessWidget {
     this.media,
     this.imageUrl,
     this.format,
+    this.caseMaterial = 'Plastic',
     this.year,
     this.caseColor = 0xFF243447,
     this.width = 108,
@@ -30,6 +31,7 @@ class MediaCase3DView extends StatelessWidget {
   /// Explicit artwork override, such as a custom case design front cover.
   final String? imageUrl;
   final String? format;
+  final String caseMaterial;
   final int? year;
   final int caseColor;
   final double width;
@@ -43,11 +45,12 @@ class MediaCase3DView extends StatelessWidget {
     final style = MediaCaseStyle.fromFormat(selectedFormat);
     final resolvedColor =
         caseColor == 0xFF243447 ? style.color.toARGB32() : caseColor;
+    final spineWidth = (8 + style.depth * 3).clamp(8.0, 16.0).toDouble();
+    final material = caseMaterial.toLowerCase();
+    final isSteel = material == 'steel';
+    final isPaperboard = material == 'cardboard' || material == 'paperboard';
     // Audio CDs and vinyl sleeves are square packages, unlike DVD/Blu-ray cases.
-    final caseHeight =
-        style.kind == MediaCaseKind.cd || style.kind == MediaCaseKind.vinyl
-            ? width
-            : height;
+    final caseHeight = style.aspectRatio >= .95 ? width : height;
 
     return SizedBox(
       width: width + 8,
@@ -58,7 +61,7 @@ class MediaCase3DView extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              left: 8,
+              left: spineWidth,
               top: 1,
               right: 1,
               bottom: 1,
@@ -69,7 +72,18 @@ class MediaCase3DView extends StatelessWidget {
                     topRight: Radius.circular(7),
                     bottomRight: Radius.circular(7),
                   ),
-                  border: Border.all(color: Colors.white38, width: 0.8),
+                  border: Border.all(
+                    color: isSteel
+                        ? Colors.white70
+                        : isPaperboard
+                            ? Colors.white24
+                            : Colors.white38,
+                    width: isSteel
+                        ? 1.25
+                        : isPaperboard
+                            ? 0.55
+                            : 0.8,
+                  ),
                   boxShadow: const [
                     BoxShadow(
                       color: Colors.black54,
@@ -147,21 +161,49 @@ class MediaCase3DView extends StatelessWidget {
               left: 0,
               top: 1,
               bottom: 1,
-              width: 10,
+              width: spineWidth,
               child: Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      Color(resolvedColor).withValues(alpha: .55),
-                      Color(resolvedColor),
-                      Colors.black.withValues(alpha: .55),
-                    ],
+                    colors: isSteel
+                        ? [
+                            Colors.white.withValues(alpha: .42),
+                            Color(resolvedColor),
+                            Colors.black.withValues(alpha: .65),
+                          ]
+                        : isPaperboard
+                            ? [
+                                Color(resolvedColor).withValues(alpha: .72),
+                                Color(resolvedColor),
+                                Colors.black.withValues(alpha: .42),
+                              ]
+                            : [
+                                Color(resolvedColor).withValues(alpha: .55),
+                                Color(resolvedColor),
+                                Colors.black.withValues(alpha: .55),
+                              ],
                   ),
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(4),
                     bottomLeft: Radius.circular(4),
                   ),
                   border: Border.all(color: Colors.white38, width: .7),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RotatedBox(
+                    quarterTurns: 3,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

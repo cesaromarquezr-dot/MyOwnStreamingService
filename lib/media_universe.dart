@@ -20,7 +20,6 @@ import 'media_health_screen.dart';
 import 'screens/group_watch_library_picker_screen.dart';
 import 'smart_search.dart';
 import 'feature_center.dart';
-import 'dialogue_search.dart';
 import 'ownership_edition_manager.dart';
 import 'universal_playback_center.dart';
 
@@ -88,8 +87,6 @@ class _MediaUniverseScreenState extends State<MediaUniverseScreen> {
                   () => _open(context, const EntertainmentPassportScreen())),
               _tile('Smart Search', Icons.search_rounded,
                   () => _open(context, const SmartSearchScreen())),
-              _tile('Identify a Movie or Show', Icons.movie_filter_outlined,
-                  () => _open(context, const DialogueSearchScreen())),
               _tile('Group Watch', Icons.groups_rounded,
                   () => _open(context, const GroupWatchLibraryPickerScreen())),
               _tile('Wrapped & Recaps', Icons.auto_awesome_rounded,

@@ -7,7 +7,6 @@ import 'app_core.dart';
 import 'backend_api.dart';
 import 'disc_ingestion_center.dart';
 import 'music_catalog_screen.dart';
-import 'song_identification_screen.dart';
 
 /// Profile-aware home for music listening memory, TV episode notes, disc
 /// mapping, media preservation records, and a unified entertainment timeline.
@@ -1024,12 +1023,6 @@ class _PersonalMediaIntelligenceCenterScreenState
               icon: const Icon(Icons.refresh_rounded)),
           PopupMenuButton<String>(
               onSelected: (value) {
-                if (value == 'identify') {
-                  Navigator.of(context)
-                      .push(MaterialPageRoute<void>(
-                          builder: (_) => const SongIdentificationScreen()))
-                      .then((_) => _refresh());
-                }
                 if (value == 'catalog') {
                   Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => const MusicCatalogScreen()));
@@ -1042,8 +1035,6 @@ class _PersonalMediaIntelligenceCenterScreenState
                 }
               },
               itemBuilder: (_) => const [
-                    PopupMenuItem(
-                        value: 'identify', child: Text('Identify a song')),
                     PopupMenuItem(
                         value: 'catalog', child: Text('Explore music catalog')),
                     PopupMenuItem(
@@ -1156,13 +1147,6 @@ class _PersonalMediaIntelligenceCenterScreenState
             ]),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            FilledButton.icon(
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(
-                        builder: (_) => const SongIdentificationScreen()))
-                    .then((_) => _refresh()),
-                icon: const Icon(Icons.mic_rounded),
-                label: const Text('Identify Song')),
             OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

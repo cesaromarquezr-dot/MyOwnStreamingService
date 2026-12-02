@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_core.dart';
 import 'backend_api.dart';
 import 'core/services/disc_ingestion_service.dart';
+import 'core/services/cinematic_title_metadata_service.dart';
 import 'personal_media_intelligence_center.dart';
 
 const _discAccent = Color(0xFF8B7CFF);
@@ -318,6 +319,18 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
         TextEditingController(text: _service.suggestTitleFromPath(filePath));
     final yearController = TextEditingController(text: _yearFromPath(filePath));
     final artworkController = TextEditingController();
+    final runtimeController = TextEditingController();
+    final ratingController = TextEditingController();
+    final ratingSourceController = TextEditingController();
+    final contentRatingController = TextEditingController();
+    final actorsController = TextEditingController();
+    final directorsController = TextEditingController();
+    final writersController = TextEditingController();
+    final musicController = TextEditingController();
+    final genresController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final originalTitleController = TextEditingController();
+    final countryController = TextEditingController();
     final discTitleController = TextEditingController();
     final editionNameController = TextEditingController();
     final collectionTitleController = TextEditingController();
@@ -325,6 +338,7 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
     String kind = 'movie';
     String contentCategory = 'Main Feature';
     String discType = _defaultDiscType();
+    String? discRegion;
     String? parentMediaId;
     final candidateParents = AppController.instance.library.where((item) {
       final type = item.type.toLowerCase().replaceAll(RegExp(r'[_\s]+'), '');
@@ -337,6 +351,8 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
     }).toList(growable: false)
       ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
     var submitting = false;
+    var lookingUpMetadata = false;
+    String? metadataStatus;
     try {
       await showDialog<void>(
         context: context,
@@ -387,6 +403,146 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
                         if (value != null) setDialogState(() => kind = value);
                       },
                     ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: lookingUpMetadata || kind == 'music'
+                          ? null
+                          : () async {
+                              final lookupTitle = titleController.text.trim();
+                              final yearText = yearController.text.trim();
+                              final lookupYear = yearText.isEmpty
+                                  ? null
+                                  : int.tryParse(yearText);
+                              if (lookupTitle.isEmpty) {
+                                _dialogMessage(
+                                    dialogContext, 'Enter a title to search.');
+                                return;
+                              }
+                              if (yearText.isNotEmpty && lookupYear == null) {
+                                _dialogMessage(dialogContext,
+                                    'Enter a valid release year before searching.');
+                                return;
+                              }
+                              setDialogState(() {
+                                lookingUpMetadata = true;
+                                metadataStatus = null;
+                              });
+                              if (!CinematicTitleMetadataService.isConfigured) {
+                                setDialogState(() {
+                                  lookingUpMetadata = false;
+                                  metadataStatus =
+                                      'Sign in to the backend to search TMDB. You can still enter metadata manually.';
+                                });
+                                return;
+                              }
+                              try {
+                                final metadata =
+                                    await CinematicTitleMetadataService
+                                        .lookupTitle(
+                                  title: lookupTitle,
+                                  isTv: kind == 'tv',
+                                  year: lookupYear,
+                                );
+                                if (!dialogContext.mounted) return;
+                                if (metadata == null) {
+                                  setDialogState(() {
+                                    metadataStatus =
+                                        'No exact title match found. You can enter the metadata manually.';
+                                  });
+                                  return;
+                                }
+                                String joined(List<String> values) =>
+                                    values.join(', ');
+                                setDialogState(() {
+                                  if (metadata.releaseDate?.isNotEmpty ==
+                                      true) {
+                                    yearController.text =
+                                        metadata.releaseDate!.substring(0, 4);
+                                  }
+                                  if (metadata.runtimeMinutes != null) {
+                                    runtimeController.text =
+                                        metadata.runtimeMinutes.toString();
+                                  }
+                                  if (metadata.voteAverage != null) {
+                                    ratingController.text = metadata
+                                        .voteAverage!
+                                        .toStringAsFixed(1);
+                                    ratingSourceController.text =
+                                        'TMDB vote average';
+                                  }
+                                  if (metadata.cast.isNotEmpty) {
+                                    actorsController.text =
+                                        joined(metadata.cast);
+                                  }
+                                  if (metadata.directors.isNotEmpty) {
+                                    directorsController.text =
+                                        joined(metadata.directors);
+                                  }
+                                  if (metadata.writers.isNotEmpty) {
+                                    writersController.text =
+                                        joined(metadata.writers);
+                                  }
+                                  if (metadata.music.isNotEmpty) {
+                                    musicController.text =
+                                        joined(metadata.music);
+                                  }
+                                  if (metadata.genres.isNotEmpty) {
+                                    genresController.text =
+                                        joined(metadata.genres);
+                                  }
+                                  if (metadata.overview.trim().isNotEmpty) {
+                                    descriptionController.text =
+                                        metadata.overview.trim();
+                                  }
+                                  if (metadata.originalTitle?.isNotEmpty ==
+                                      true) {
+                                    originalTitleController.text =
+                                        metadata.originalTitle!;
+                                  }
+                                  if (metadata.countryOfOrigin?.isNotEmpty ==
+                                      true) {
+                                    countryController.text =
+                                        metadata.countryOfOrigin!;
+                                  }
+                                  if (metadata.posterUrl?.isNotEmpty == true &&
+                                      artworkController.text.trim().isEmpty) {
+                                    artworkController.text =
+                                        metadata.posterUrl!;
+                                  }
+                                  metadataStatus =
+                                      'Metadata loaded from TMDB. Review and edit every value before importing.';
+                                });
+                              } catch (error) {
+                                if (!dialogContext.mounted) return;
+                                setDialogState(() {
+                                  metadataStatus =
+                                      'Metadata lookup failed: $error';
+                                });
+                              } finally {
+                                if (dialogContext.mounted) {
+                                  setDialogState(
+                                      () => lookingUpMetadata = false);
+                                }
+                              }
+                            },
+                      icon: lookingUpMetadata
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.manage_search_rounded),
+                      label: Text(lookingUpMetadata
+                          ? 'Looking up metadata…'
+                          : kind == 'music'
+                              ? 'Movie / TV lookup only'
+                              : 'Look up title metadata'),
+                    ),
+                    if (metadataStatus != null) ...[
+                      const SizedBox(height: 4),
+                      Text(metadataStatus!,
+                          style: const TextStyle(
+                              color: Colors.white60, fontSize: 12)),
+                    ],
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
                       initialValue: contentCategory,
@@ -462,9 +618,121 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
                       ],
                       onChanged: (value) {
                         if (value != null) {
-                          setDialogState(() => discType = value);
+                          setDialogState(() {
+                            discType = value;
+                            if (discRegion != null &&
+                                !_regionOptions(value).contains(discRegion)) {
+                              discRegion = null;
+                            }
+                          });
                         }
                       },
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      initialValue: discRegion,
+                      decoration: const InputDecoration(
+                        labelText: 'Disc region (optional)',
+                      ),
+                      items: _regionOptions(discType)
+                          .map((region) => DropdownMenuItem<String>(
+                                value: region,
+                                child: Text(region),
+                              ))
+                          .toList(growable: false),
+                      onChanged: (value) =>
+                          setDialogState(() => discRegion = value),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: contentRatingController,
+                      decoration: const InputDecoration(
+                        labelText: 'Content rating / certification (optional)',
+                        hintText: 'PG-13, TV-MA, 15, etc.',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: runtimeController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Runtime in minutes (optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: ratingController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Catalog rating out of 10 (optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: ratingSourceController,
+                      decoration: const InputDecoration(
+                        labelText: 'Rating source / note (optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: actorsController,
+                      decoration: const InputDecoration(
+                        labelText: 'Cast (comma-separated, optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: directorsController,
+                      decoration: const InputDecoration(
+                        labelText: 'Directors (comma-separated, optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: writersController,
+                      decoration: const InputDecoration(
+                        labelText: 'Writers (comma-separated, optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: musicController,
+                      decoration: const InputDecoration(
+                        labelText:
+                            'Music / composers (comma-separated, optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: genresController,
+                      decoration: const InputDecoration(
+                        labelText: 'Genres (comma-separated, optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: originalTitleController,
+                      decoration: const InputDecoration(
+                        labelText: 'Original title (optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: countryController,
+                      decoration: const InputDecoration(
+                        labelText: 'Country of origin (optional)',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: descriptionController,
+                      minLines: 2,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        labelText: 'Description / synopsis (optional)',
+                      ),
                     ),
                     if (contentCategory != 'Main Feature' &&
                         contentCategory != 'Alternate Feature' &&
@@ -551,6 +819,14 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
                         final yearText = yearController.text.trim();
                         final year =
                             yearText.isEmpty ? null : int.tryParse(yearText);
+                        final runtimeText = runtimeController.text.trim();
+                        final runtime = runtimeText.isEmpty
+                            ? null
+                            : int.tryParse(runtimeText);
+                        final ratingText = ratingController.text.trim();
+                        final rating = ratingText.isEmpty
+                            ? null
+                            : double.tryParse(ratingText);
                         final artwork = artworkController.text.trim();
                         if (title.isEmpty) {
                           _dialogMessage(dialogContext, 'A title is required.');
@@ -562,6 +838,20 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
                                 year > DateTime.now().year + 10)) {
                           _dialogMessage(
                               dialogContext, 'Enter a valid release year.');
+                          return;
+                        }
+                        if (runtimeText.isNotEmpty &&
+                            (runtime == null ||
+                                runtime < 1 ||
+                                runtime > 10000)) {
+                          _dialogMessage(dialogContext,
+                              'Enter a valid runtime in minutes.');
+                          return;
+                        }
+                        if (ratingText.isNotEmpty &&
+                            (rating == null || rating < 0 || rating > 10)) {
+                          _dialogMessage(dialogContext,
+                              'Enter a rating between 0 and 10.');
                           return;
                         }
                         final collectionTitle =
@@ -602,12 +892,27 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
                             discType: discType,
                             releaseYear: year,
                             artworkUrl: artwork,
+                            contentRating: contentRatingController.text,
+                            discRegion: discRegion,
                             discTitle: discTitleController.text,
                             editionName: editionNameController.text,
                             discCollectionTitle: collectionTitle,
                             discNumber: discNumber,
                             contentCategory: contentCategory,
                             parentMediaId: parentMediaId,
+                            runtimeMinutes: runtime,
+                            rating: rating,
+                            ratingReason: ratingSourceController.text,
+                            actors: _splitMetadataNames(actorsController.text),
+                            directors:
+                                _splitMetadataNames(directorsController.text),
+                            writers:
+                                _splitMetadataNames(writersController.text),
+                            music: _splitMetadataNames(musicController.text),
+                            genres: _splitMetadataNames(genresController.text),
+                            description: descriptionController.text,
+                            originalTitle: originalTitleController.text,
+                            countryOfOrigin: countryController.text,
                           );
                           final profileId = AppController
                                   .instance.currentProfile?.id
@@ -660,6 +965,18 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
       titleController.dispose();
       yearController.dispose();
       artworkController.dispose();
+      runtimeController.dispose();
+      ratingController.dispose();
+      ratingSourceController.dispose();
+      contentRatingController.dispose();
+      actorsController.dispose();
+      directorsController.dispose();
+      writersController.dispose();
+      musicController.dispose();
+      genresController.dispose();
+      descriptionController.dispose();
+      originalTitleController.dispose();
+      countryController.dispose();
       discTitleController.dispose();
       editionNameController.dispose();
       collectionTitleController.dispose();
@@ -684,6 +1001,32 @@ class _DiscIngestionCenterScreenState extends State<DiscIngestionCenterScreen> {
     if (selector.contains('cd')) return 'Audio CD';
     return 'Blu-ray';
   }
+
+  List<String> _regionOptions(String format) {
+    if (format == 'Audio CD') return const <String>['Not applicable'];
+    if (format == 'DVD') {
+      return <String>[
+        ...List<String>.generate(9, (index) => 'Region $index'),
+        'Region Free',
+        'Unknown',
+      ];
+    }
+    return const <String>[
+      'A',
+      'B',
+      'C',
+      'A/B/C',
+      'Region Free',
+      'Unknown',
+    ];
+  }
+
+  List<String> _splitMetadataNames(String value) => value
+      .split(',')
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toSet()
+      .toList(growable: false);
 
   String _yearFromPath(String path) {
     final match =

@@ -55,6 +55,28 @@ abstract final class HomeOwnedMediaFormat {
     return MediaCaseStyle.canonicalFormat(media.displayCaseFormat);
   }
 
+  static bool matchesFormat(MediaItem media, String expected) {
+    final actual = MediaCaseStyle.canonicalFormat(forMedia(media));
+    final wanted = MediaCaseStyle.canonicalFormat(expected);
+    if (actual == wanted) return true;
+
+    if (wanted == 'DVD') return actual == 'Blu-ray + DVD Combo';
+    if (wanted == 'Blu-ray') {
+      return actual == 'Blu-ray + DVD Combo' ||
+          actual == '4K Ultra HD + Blu-ray Combo';
+    }
+    if (wanted == '4K Ultra HD') {
+      return actual == '4K Ultra HD + Blu-ray Combo';
+    }
+    if (wanted == 'Box Set') {
+      return actual.contains('Box Set') ||
+          actual == 'TV Season Box' ||
+          actual == 'TV Collection' ||
+          actual == 'Collection';
+    }
+    return false;
+  }
+
   static String _normalize(String value) =>
       value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
 }
@@ -100,9 +122,9 @@ class HomeOwnedMediaCaseShelf extends StatelessWidget {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  '${items.length} owned movies, shows and albums · format labels use your library details',
-                  style: const TextStyle(color: Colors.white54, fontSize: 11),
+                const Text(
+                  'Digital access and physical ownership are tracked separately.',
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
                 ),
               ],
             ),
@@ -117,6 +139,10 @@ class HomeOwnedMediaCaseShelf extends StatelessWidget {
               itemBuilder: (context, index) {
                 final media = items[index];
                 final format = HomeOwnedMediaFormat.forMedia(media);
+                final hasPhysicalCopy =
+                    media.discType?.trim().isNotEmpty == true ||
+                        media.physicalReleaseId?.trim().isNotEmpty == true ||
+                        media.physicalDiscId?.trim().isNotEmpty == true;
                 return TweenAnimationBuilder<double>(
                   tween: Tween<double>(begin: 0, end: 1),
                   duration: Duration(
@@ -164,7 +190,7 @@ class HomeOwnedMediaCaseShelf extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            format,
+                            '$format · ${hasPhysicalCopy ? 'Physical copy' : 'Case preview'}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,

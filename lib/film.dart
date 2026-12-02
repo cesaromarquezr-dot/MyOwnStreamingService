@@ -8,6 +8,7 @@ import 'app_core.dart';
 import 'details.dart';
 import 'localization.dart';
 import 'media_text_localizer.dart';
+import 'home_owned_media_showcase.dart' show HomeOwnedMediaFormat;
 import 'movies.dart';
 import 'series.dart';
 
@@ -254,8 +255,12 @@ class _FilmExperienceScreenState extends State<FilmExperienceScreen> {
                       errorBuilder: (_, __, ___) =>
                           const Icon(Icons.movie_outlined)),
               title: LocalizedMediaText(item.title, preserveOriginal: true),
-              subtitle: Text(
-                  '${item.type}${item.displayYearLabel == null ? '' : ' • ${item.displayYearLabel}'}${item.displayEditionLabel == null ? '' : ' • ${item.displayEditionLabel}'}'),
+              subtitle: Text([
+                item.type,
+                'Format: ${HomeOwnedMediaFormat.forMedia(item)}',
+                if (item.displayYearLabel != null) item.displayYearLabel!,
+                if (item.displayEditionLabel != null) item.displayEditionLabel!,
+              ].join(' • ')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.push(
                   context,
@@ -314,7 +319,8 @@ class _FilmItemListScreen extends StatelessWidget {
                     child: ListTile(
                         title: LocalizedMediaText(item.title,
                             preserveOriginal: true),
-                        subtitle: Text(item.type),
+                        subtitle: Text(
+                            '${item.type} • Format: ${HomeOwnedMediaFormat.forMedia(item)}'),
                         onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(

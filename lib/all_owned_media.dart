@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_core.dart';
 import 'details.dart';
+import 'home_owned_media_showcase.dart';
+import 'physical_edition_record.dart';
+import 'widgets/interactive_media_case.dart';
+import 'widgets/physical_edition_editor_dialog.dart';
 
 /// The three owned-media families shown by All Owned Media.
 /// Episodes and individual tracks remain accessible from their parent show or
@@ -234,7 +238,26 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
   String _kindFilter = 'All';
   AllOwnedMediaSort _sort = AllOwnedMediaSort.titleAscending;
   bool _gridView = true;
+  bool _caseView = false;
   bool _loadingPreferences = true;
+  bool _loadingEditionRecords = true;
+  String? _preferenceError;
+  String? _editionLoadError;
+  String? _loadedEditionScope;
+  Map<String, PhysicalEditionRecord> _editionRecords =
+      <String, PhysicalEditionRecord>{};
+
+  String get _accountId =>
+      AppController.instance.currentAccount?.id.trim().isNotEmpty == true
+          ? AppController.instance.currentAccount!.id.trim()
+          : 'local';
+
+  String get _profileId =>
+      AppController.instance.currentProfile?.id.trim().isNotEmpty == true
+          ? AppController.instance.currentProfile!.id.trim()
+          : 'guest';
+
+  String get _editionScope => '$_accountId|$_profileId';
 
   String get _preferenceKey {
     final controller = AppController.instance;
@@ -250,7 +273,16 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
   @override
   void initState() {
     super.initState();
+    _loadedEditionScope = _editionScope;
+    AppController.instance.addListener(_onControllerChanged);
     unawaited(_loadPreferences());
+    unawaited(_loadEditionRecords());
+  }
+
+  void _onControllerChanged() {
+    if (_loadedEditionScope == _editionScope) return;
+    _loadedEditionScope = _editionScope;
+    unawaited(_loadEditionRecords());
   }
 
   Future<void> _loadPreferences() async {
@@ -258,6 +290,7 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
       final preferences = await SharedPreferences.getInstance();
       final rawSort = preferences.getString('$_preferenceKey:sort');
       final rawView = preferences.getBool('$_preferenceKey:grid');
+      final rawCaseView = preferences.getBool('$_preferenceKey:cases');
       final restoredSort = AllOwnedMediaSort.values.where(
         (value) => value.name == rawSort,
       );
@@ -265,10 +298,16 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
       setState(() {
         if (restoredSort.isNotEmpty) _sort = restoredSort.first;
         if (rawView != null) _gridView = rawView;
+        if (rawCaseView != null) _caseView = rawCaseView;
         _loadingPreferences = false;
+        _preferenceError = null;
       });
-    } catch (_) {
-      if (mounted) setState(() => _loadingPreferences = false);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingPreferences = false;
+        _preferenceError = 'View preferences could not be loaded: $error';
+      });
     }
   }
 
@@ -277,13 +316,87 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString('$_preferenceKey:sort', _sort.name);
       await preferences.setBool('$_preferenceKey:grid', _gridView);
-    } catch (_) {
-      // Sorting and display remain fully usable when local preferences fail.
+      await preferences.setBool('$_preferenceKey:cases', _caseView);
+      if (mounted && _preferenceError != null) {
+        setState(() => _preferenceError = null);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() =>
+          _preferenceError = 'View preferences could not be saved: $error');
+    }
+  }
+
+  Future<void> _loadEditionRecords() async {
+    final accountId = _accountId;
+    final profileId = _profileId;
+    final scope = '$accountId|$profileId';
+    if (mounted) {
+      setState(() {
+        _loadingEditionRecords = true;
+        _editionLoadError = null;
+      });
+    }
+    try {
+      final records = await PhysicalEditionRecordStore.load(
+        accountId: accountId,
+        profileId: profileId,
+      );
+      if (!mounted || scope != _editionScope) return;
+      setState(() {
+        _editionRecords = records;
+        _loadingEditionRecords = false;
+        _editionLoadError = null;
+      });
+    } catch (error) {
+      if (!mounted || scope != _editionScope) return;
+      setState(() {
+        _loadingEditionRecords = false;
+        _editionLoadError =
+            'Physical edition records could not be loaded: $error';
+      });
+    }
+  }
+
+  Future<void> _editPhysicalEdition(MediaItem media) async {
+    final initial = _editionRecords[media.id] ??
+        PhysicalEditionRecord.forMedia(media).copyWith(
+          format: HomeOwnedMediaFormat.forMedia(media),
+        );
+    final record = await showDialog<PhysicalEditionRecord>(
+      context: context,
+      builder: (_) => PhysicalEditionEditorDialog(
+        title: media.title,
+        initialRecord: initial,
+      ),
+    );
+    if (!mounted || record == null) return;
+
+    try {
+      await PhysicalEditionRecordStore.save(
+        accountId: _accountId,
+        profileId: _profileId,
+        mediaId: media.id,
+        record: record,
+      );
+      if (!mounted) return;
+      setState(() {
+        _editionRecords[media.id] = record;
+        _editionLoadError = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Physical edition saved.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() =>
+          _editionLoadError = 'Physical edition could not be saved: $error');
     }
   }
 
   @override
   void dispose() {
+    AppController.instance.removeListener(_onControllerChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -323,6 +436,7 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
             item.title,
             item.originalTitle ?? '',
             item.canonicalTitle ?? '',
+            _formatLabel(item),
             item.countryOfOrigin ?? '',
             ...item.genres,
             ...item.actors,
@@ -337,6 +451,20 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
           appBar: AppBar(
             title: const Text('All Owned Media'),
             actions: [
+              IconButton(
+                tooltip: _caseView
+                    ? 'Switch to poster view'
+                    : 'Switch to 3D case shelf',
+                onPressed: () {
+                  setState(() => _caseView = !_caseView);
+                  unawaited(_savePreferences());
+                },
+                icon: Icon(
+                  _caseView
+                      ? Icons.grid_view_rounded
+                      : Icons.view_in_ar_rounded,
+                ),
+              ),
               IconButton(
                 tooltip:
                     _gridView ? 'Switch to list view' : 'Switch to grid view',
@@ -446,14 +574,39 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
                   ],
                 ),
               ),
+              if (_caseView && _editionLoadError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    _editionLoadError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              if (_preferenceError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    _preferenceError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
               Expanded(
                 child: _loadingPreferences
                     ? const Center(child: CircularProgressIndicator())
                     : sorted.isEmpty
                         ? _emptyState()
-                        : _gridView
-                            ? _buildGrid(sorted)
-                            : _buildList(sorted),
+                        : _caseView
+                            ? _loadingEditionRecords
+                                ? const Center(
+                                    child: CircularProgressIndicator())
+                                : _buildCaseGrid(sorted)
+                            : _gridView
+                                ? _buildGrid(sorted)
+                                : _buildList(sorted),
               ),
             ],
           ),
@@ -498,6 +651,95 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
         },
       );
 
+  Widget _buildCaseGrid(List<MediaItem> items) => LayoutBuilder(
+        builder: (context, constraints) {
+          final columns =
+              (constraints.maxWidth / 248).floor().clamp(1, 5).toInt();
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 28),
+            itemCount: items.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 14,
+              mainAxisExtent: 314,
+            ),
+            itemBuilder: (context, index) => _caseCard(items[index]),
+          );
+        },
+      );
+
+  Widget _caseCard(MediaItem media) {
+    final record = _editionRecords[media.id] ??
+        PhysicalEditionRecord.forMedia(media).copyWith(
+          format: HomeOwnedMediaFormat.forMedia(media),
+        );
+    final hasPhysicalCopy = record.ownsPhysicalCopy ||
+        media.discType?.trim().isNotEmpty == true ||
+        media.physicalReleaseId?.trim().isNotEmpty == true ||
+        media.physicalDiscId?.trim().isNotEmpty == true;
+    final ownershipLabel = hasPhysicalCopy
+        ? 'Physical copy recorded'
+        : media.playbackUrl?.trim().isNotEmpty == true
+            ? 'Digital copy · no physical copy recorded'
+            : 'No physical copy recorded';
+    final parsedColor = int.tryParse(record.colorHex, radix: 16);
+    final caseColor = parsedColor == null
+        ? null
+        : record.colorHex.trim().length == 6
+            ? 0xFF000000 | parsedColor
+            : parsedColor;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: InteractiveMediaCase(
+                  media: media,
+                  format: record.format,
+                  width: 112,
+                  height: 150,
+                  frontArtworkUrl: record.frontCoverArtworkUrl,
+                  backArtworkUrl: record.backCoverArtworkUrl,
+                  spineArtworkUrl: record.spineArtworkUrl,
+                  discArtworkUrl: record.discArtworkUrl,
+                  caseColor: caseColor,
+                  material: record.material,
+                  editionName: record.editionName,
+                  regionCode: record.regionCode,
+                  packagingCondition: record.packagingCondition,
+                  discCount: record.discCount,
+                  onOpenMedia: () => _openDetails(media),
+                ),
+              ),
+            ),
+            Text(
+              media.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            Text(
+              '${record.format} · $ownershipLabel',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+            TextButton.icon(
+              onPressed: () => _editPhysicalEdition(media),
+              icon: const Icon(Icons.tune_rounded, size: 16),
+              label: const Text('Edit physical edition'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _gridCard(MediaItem media) {
     final kind = AllOwnedMediaCatalog.kindOf(media)!;
     final year = _displayYear(media);
@@ -522,6 +764,7 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
                   Text(
                     [
                       _kindLabel(kind),
+                      'Format: ${_formatLabel(media)}',
                       if (year != null) year,
                     ].join(' • '),
                     maxLines: 1,
@@ -558,6 +801,7 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
           final kind = AllOwnedMediaCatalog.kindOf(media)!;
           final details = <String>[
             _kindLabel(kind),
+            'Format: ${_formatLabel(media)}',
             if (_displayYear(media) != null) _displayYear(media)!,
             if (mediaCountryOriginParts(media).isNotEmpty)
               mediaCountryOriginParts(media).join(', '),
@@ -652,6 +896,14 @@ class _AllOwnedMediaScreenState extends State<AllOwnedMediaScreen> {
         AllOwnedMediaKind.show => 'TV Show',
         AllOwnedMediaKind.album => 'Album',
       };
+
+  String _formatLabel(MediaItem media) {
+    final recordedFormat = _editionRecords[media.id]?.format.trim();
+    if (recordedFormat != null && recordedFormat.isNotEmpty) {
+      return recordedFormat;
+    }
+    return HomeOwnedMediaFormat.forMedia(media);
+  }
 
   String? _displayYear(MediaItem media) {
     final year =

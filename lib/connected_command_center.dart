@@ -10,7 +10,6 @@ import 'details.dart';
 import 'platform_operations_center.dart';
 import 'cinematic_discovery_studio.dart';
 import 'three_phase_discovery_hub.dart';
-import 'dialogue_search.dart';
 
 const _accent = Color(0xFF8B7CFF);
 
@@ -41,15 +40,6 @@ class ConnectedCommandCenterScreen extends StatelessWidget {
                 context,
                 MaterialPageRoute(
                     builder: (_) => const UniversalSearchHubScreen()))),
-        _FeatureTile(
-            icon: Icons.subtitles_rounded,
-            title: 'Identify Movie or Show',
-            subtitle:
-                'Find titles from dialogue, remembered scenes, or plot descriptions.',
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const DialogueSearchScreen()))),
         _FeatureTile(
             icon: Icons.hub_rounded,
             title: 'Three-Phase Discovery',
@@ -181,18 +171,6 @@ class _UniversalSearchHubScreenState extends State<UniversalSearchHubScreen> {
         backgroundColor: const Color(0xFF0B0B10),
         appBar: AppBar(
           title: const Text('Hey Universal Search'),
-          actions: [
-            IconButton(
-              tooltip: 'Identify Movie or Show',
-              icon: const Icon(Icons.movie_filter_rounded),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const DialogueSearchScreen(),
-                ),
-              ),
-            ),
-          ],
         ),
         body: Column(children: [
           Padding(

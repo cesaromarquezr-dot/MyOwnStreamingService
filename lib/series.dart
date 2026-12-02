@@ -19,6 +19,7 @@ import 'catalog_poster_image.dart';
 import 'library_view_modes.dart';
 import 'page_hero_banner.dart';
 import 'country_origin_style.dart';
+import 'home_owned_media_showcase.dart' show HomeOwnedMediaFormat;
 import 'user_rating_store.dart';
 import 'rating_system.dart';
 import 'home_streaming_discovery.dart'
@@ -471,6 +472,7 @@ class _SeriesScreenState extends State<SeriesScreen>
                 if (show.genres.isNotEmpty) show.genres.take(2).join(' · '),
                 mediaCountryOriginLabel(show),
                 show.type,
+                'Format: ${HomeOwnedMediaFormat.forMedia(show)}',
                 if ((show.addedByProfileName?.trim().isNotEmpty ?? false))
                   'Added by ${show.addedByProfileName!.trim()}',
                 if ((show.addedByProfileName?.trim().isNotEmpty != true) &&
@@ -493,6 +495,10 @@ class _SeriesScreenState extends State<SeriesScreen>
                         style: const TextStyle(
                             color: Colors.white60, fontSize: 11)),
                   CountryOriginInline(media: show, fontSize: 10.5),
+                  Text(
+                    'Format: ${HomeOwnedMediaFormat.forMedia(show)}',
+                    style: const TextStyle(color: Colors.white60, fontSize: 11),
+                  ),
                   TmdbMediaRatingBadge(
                     title: show.title,
                     isTv: true,
@@ -1378,6 +1384,16 @@ class _ShowCardState extends State<_ShowCard> {
                             color: Colors.white.withValues(alpha: 0.65),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          'Format: ${HomeOwnedMediaFormat.forMedia(show)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.78),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         TmdbMediaRatingBadge(

@@ -202,6 +202,7 @@ class MediaItem {
   /// Official/provider/critic rating (IMDb, Rotten Tomatoes, etc.).
   final double? rating;
   final String? ratingReason;
+  final String? contentRating;
 
   /// Optional explicit audience/community rating maintained separately from the official rating.
   final double? audienceRating;
@@ -488,6 +489,7 @@ class MediaItem {
     this.seriesStatus,
     this.rating,
     this.ratingReason,
+    this.contentRating,
     this.audienceRating,
     this.audienceReviewCount = 0,
     List<Map<String, dynamic>>? externalRatings,
@@ -828,6 +830,11 @@ class MediaItem {
               data['rating']?.toString() ?? '',
             ),
       ratingReason: data['ratingReason']?.toString(),
+      contentRating: (data['contentRating'] ??
+              data['content_rating'] ??
+              data['ageRating'] ??
+              data['certification'])
+          ?.toString(),
       audienceRating: data['audienceRating'] is num
           ? (data['audienceRating'] as num).toDouble()
           : double.tryParse(data['audienceRating']?.toString() ?? ''),
@@ -1631,6 +1638,7 @@ class MediaItem {
       'seriesStatus': seriesStatus,
       'rating': rating,
       'ratingReason': ratingReason,
+      'contentRating': contentRating,
       'audienceRating': audienceRating,
       'audienceReviewCount': audienceReviewCount,
       'externalRatings': externalRatings,
@@ -4532,7 +4540,10 @@ class AppController extends ChangeNotifier {
       description:
           'A fictional sci-fi action movie used to preview the Home carousel, movie details, and Smart Search. This is demo metadata only; no video file is attached and playback is unavailable.',
       releaseYear: 2024,
-      casePresentationFormat: 'DVD',
+      casePresentationFormat:
+          CinematicSeedExamples.seededVideoCasePresentationFormat(
+        'preview|movie|the ember protocol',
+      ),
       rating: 7.8,
       genres: const ['Science Fiction', 'Action', 'Adventure'],
       tags: const ['demo-preview', 'not-playable', 'preview-only'],
@@ -4546,7 +4557,10 @@ class AppController extends ChangeNotifier {
       description:
           'A fictional sci-fi mystery series used to preview show details, seasons, and episode layouts. No video files are attached.',
       releaseYear: 2026,
-      casePresentationFormat: 'DVD',
+      casePresentationFormat:
+          CinematicSeedExamples.seededVideoCasePresentationFormat(
+        'preview|tv|the last signal',
+      ),
       rating: 8.1,
       genres: const ['Science Fiction', 'Mystery'],
       tags: const ['demo-preview', 'not-playable', 'preview-only'],
@@ -4588,7 +4602,10 @@ class AppController extends ChangeNotifier {
       description:
           'A fictional album used to preview album artwork, metadata, and details layouts. No audio files are attached.',
       releaseYear: 2025,
-      casePresentationFormat: 'Audio CD',
+      casePresentationFormat:
+          CinematicSeedExamples.seededAlbumCasePresentationFormat(
+        'preview|album|midnight signals',
+      ),
       genres: const ['Electronic', 'Ambient'],
       tags: const ['demo-preview', 'not-playable', 'preview-only'],
       addedSource: 'demo-preview',
@@ -4719,45 +4736,20 @@ class AppController extends ChangeNotifier {
       ));
     }
 
-    const albumExamples = <Map<String, dynamic>>[
-      {
-        'title': '1989',
-        'artist': 'Taylor Swift',
-        'year': 2014,
-        'genres': ['Pop']
-      },
-      {
-        'title': 'Rare',
-        'artist': 'Selena Gomez',
-        'year': 2020,
-        'genres': ['Pop', 'Dance Pop']
-      },
-      {
-        'title': 'YHLQMDLG',
-        'artist': 'Bad Bunny',
-        'year': 2020,
-        'genres': ['Latin', 'Reggaeton', 'Latin Trap']
-      },
-      {
-        'title': 'Colores',
-        'artist': 'J Balvin',
-        'year': 2020,
-        'genres': ['Latin', 'Reggaeton']
-      },
-    ];
-    for (final album in albumExamples) {
-      final title = album['title']! as String;
-      final artist = album['artist']! as String;
+    for (final album in CinematicSeedExamples.albums) {
+      final title = album.title;
+      final artist = album.artist;
       addOrNormalizePreview(MediaItem(
         id: 'demo-catalog-album-${DemoCatalogMetadata.normalizeTitle(title).replaceAll(' ', '-')}',
         title: title,
         type: 'album',
         description:
             'Music catalog example for $artist. No audio files are attached and playback is unavailable until you import your own audio. Use this item to preview artist/performer credit links.',
-        releaseYear: album['year']! as int,
-        casePresentationFormat: 'Audio CD',
+        releaseYear: album.year,
+        casePresentationFormat:
+            CinematicSeedExamples.casePresentationFormatForAlbum(album),
         music: <String>[artist],
-        genres: (album['genres']! as List).cast<String>(),
+        genres: album.genres,
         tags: const [
           'demo-preview',
           'preview-only',

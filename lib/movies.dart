@@ -19,6 +19,7 @@ import 'catalog_poster_image.dart';
 import 'library_view_modes.dart';
 import 'page_hero_banner.dart';
 import 'country_origin_style.dart';
+import 'home_owned_media_showcase.dart' show HomeOwnedMediaFormat;
 import 'user_rating_store.dart';
 import 'rating_system.dart';
 import 'home_streaming_discovery.dart'
@@ -197,6 +198,7 @@ class _MoviesScreenState extends State<MoviesScreen>
                 if (movie.genres.isNotEmpty) movie.genres.take(2).join(' · '),
                 mediaCountryOriginLabel(movie),
                 movie.type,
+                'Format: ${HomeOwnedMediaFormat.forMedia(movie)}',
                 if ((movie.addedByProfileName?.trim().isNotEmpty ?? false))
                   'Added by ${movie.addedByProfileName!.trim()}',
                 if ((movie.addedByProfileName?.trim().isNotEmpty != true) &&
@@ -223,6 +225,10 @@ class _MoviesScreenState extends State<MoviesScreen>
                         style: const TextStyle(
                             color: Colors.white60, fontSize: 11)),
                   CountryOriginInline(media: movie, fontSize: 10.5),
+                  Text(
+                    'Format: ${HomeOwnedMediaFormat.forMedia(movie)}',
+                    style: const TextStyle(color: Colors.white60, fontSize: 11),
+                  ),
                   TmdbMediaRatingBadge(
                     title: movie.title,
                     isTv: false,
@@ -1313,6 +1319,14 @@ class _MovieCardState extends State<_MovieCard> {
                                           Colors.white.withValues(alpha: 0.48),
                                       fontSize: 10.5,
                                     )),
+                              Text(
+                                'Format: ${HomeOwnedMediaFormat.forMedia(movie)}',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.72),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                               TmdbMediaRatingBadge(
                                 title: movie.title,
                                 isTv: false,

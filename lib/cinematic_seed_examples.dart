@@ -19,12 +19,184 @@ class CinematicSeedExample {
   final String? countryOfOrigin;
 }
 
+class CinematicSeedAlbumExample {
+  const CinematicSeedAlbumExample({
+    required this.title,
+    required this.artist,
+    required this.year,
+    required this.genres,
+  });
+
+  final String title;
+  final String artist;
+  final int year;
+  final List<String> genres;
+}
+
 class CinematicSeedExamples {
   CinematicSeedExamples._();
 
   static const String mcu = 'Marvel Cinematic Universe';
   static const String spiderNoirContinuity =
       'Spider-Man / Marvel — separate continuity';
+  static const List<String> seededCaseFormats = <String>[
+    'DVD',
+    'Blu-ray',
+    '4K Ultra HD',
+    'Steelbook',
+    'Blu-ray + DVD Combo',
+    '4K Ultra HD + Blu-ray Combo',
+    "Collector's Edition",
+    'Premium Box Set',
+    'Slipcover Edition',
+    'Audio CD',
+    'Slim Jewel Case',
+    'Digipak',
+    'Deluxe CD',
+    'Double CD',
+    'Vinyl',
+    'TV Season Box',
+    'TV Series Box Set',
+    'Multi-disc Box Set',
+    'Collection',
+    'Digital / not recorded',
+  ];
+  static const List<String> seededVideoCaseFormats = <String>[
+    'DVD',
+    'Blu-ray',
+    '4K Ultra HD',
+    'Steelbook',
+  ];
+  static const List<String> seededAlbumCaseFormats = <String>[
+    'Audio CD',
+    'Standard Jewel Case',
+    'Slim Jewel Case',
+    'Digipak',
+    'Deluxe CD',
+    'Double CD',
+    'Vinyl',
+    'Multi-disc Box Set',
+    'Collection',
+    'Digital / not recorded',
+  ];
+
+  static const List<CinematicSeedAlbumExample> albums =
+      <CinematicSeedAlbumExample>[
+    CinematicSeedAlbumExample(
+      title: '1989',
+      artist: 'Taylor Swift',
+      year: 2014,
+      genres: <String>['Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'reputation',
+      artist: 'Taylor Swift',
+      year: 2017,
+      genres: <String>['Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Midnights',
+      artist: 'Taylor Swift',
+      year: 2022,
+      genres: <String>['Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Demon Days',
+      artist: 'Gorillaz',
+      year: 2005,
+      genres: <String>['Alternative', 'Hip-Hop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Plastic Beach',
+      artist: 'Gorillaz',
+      year: 2010,
+      genres: <String>['Alternative', 'Electronic'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Doo-Wops & Hooligans',
+      artist: 'Bruno Mars',
+      year: 2010,
+      genres: <String>['Pop', 'R&B'],
+    ),
+    CinematicSeedAlbumExample(
+      title: '24K Magic',
+      artist: 'Bruno Mars',
+      year: 2016,
+      genres: <String>['Pop', 'R&B'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Up All Night',
+      artist: 'One Direction',
+      year: 2011,
+      genres: <String>['Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Four',
+      artist: 'One Direction',
+      year: 2014,
+      genres: <String>['Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Songs About Jane',
+      artist: 'Maroon 5',
+      year: 2002,
+      genres: <String>['Pop Rock'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Overexposed',
+      artist: 'Maroon 5',
+      year: 2012,
+      genres: <String>['Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Rare',
+      artist: 'Selena Gomez',
+      year: 2020,
+      genres: <String>['Pop', 'Dance Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Revival',
+      artist: 'Selena Gomez',
+      year: 2015,
+      genres: <String>['Pop', 'Dance Pop'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'thank u, next',
+      artist: 'Ariana Grande',
+      year: 2019,
+      genres: <String>['Pop', 'R&B'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Positions',
+      artist: 'Ariana Grande',
+      year: 2020,
+      genres: <String>['Pop', 'R&B'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'YHLQMDLG',
+      artist: 'Bad Bunny',
+      year: 2020,
+      genres: <String>['Latin', 'Reggaeton', 'Latin Trap'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'Colores',
+      artist: 'J Balvin',
+      year: 2020,
+      genres: <String>['Latin', 'Reggaeton'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'When We All Fall Asleep, Where Do We Go?',
+      artist: 'Billie Eilish',
+      year: 2019,
+      genres: <String>['Pop', 'Alternative'],
+    ),
+    CinematicSeedAlbumExample(
+      title: 'After Hours',
+      artist: 'The Weeknd',
+      year: 2020,
+      genres: <String>['Pop', 'R&B'],
+    ),
+  ];
 
   /// Countries used by the explicitly curated international browse examples.
   /// These labels are also used to prioritize the entries in regular browse UI.
@@ -52,34 +224,42 @@ class CinematicSeedExamples {
   static bool isInternationalExample(CinematicSeedExample example) =>
       internationalCatalogCountries.contains(example.universe);
 
-  /// Sample case artwork used by non-owned catalog previews. This is not
-  /// ownership or imported disc metadata.
+  /// Stable pseudo-random case assignments keep demo formats varied without
+  /// changing between app launches. This is presentation, not ownership data.
   static String casePresentationFormatFor(CinematicSeedExample example) {
-    final title = example.title.trim().toLowerCase();
-    return switch (title) {
-      'the falcon and the winter soldier' => 'Steelbook',
-      'beetlejuice' || 'beetlejuice beetlejuice' => '4K Ultra HD',
-      "bill & ted's excellent adventure" ||
-      "bill & ted's bogus journey" ||
-      'bill & ted face the music' =>
-        'Blu-ray',
-      'captain america: brave new world' ||
-      'thunderbolts*' ||
-      'spider-man: brand new day' =>
-        '4K Ultra HD',
-      'avengers: endgame' ||
-      'ant-man' ||
-      'doctor strange' ||
-      'black panther' =>
-        'Blu-ray',
-      // Explicit DVD examples requested for the Store's sample shelves.
-      'howard the duck' ||
-      'blade' ||
-      'spider-man' ||
-      'spider-man: no way home' =>
-        'DVD',
-      _ => 'DVD',
-    };
+    return seededVideoCasePresentationFormat(
+      'video|${example.universe}|${example.year}|${example.isTv}|${example.title}',
+    );
+  }
+
+  static String casePresentationFormatForAlbum(
+    CinematicSeedAlbumExample album,
+  ) =>
+      seededAlbumCasePresentationFormat(
+        'album|${album.artist}|${album.year}|${album.title}',
+      );
+
+  static String seededVideoCasePresentationFormat(String seedKey) =>
+      _seededCasePresentationFormat(seedKey, seededVideoCaseFormats);
+
+  static String seededAlbumCasePresentationFormat(String seedKey) =>
+      _seededCasePresentationFormat(seedKey, seededAlbumCaseFormats);
+
+  static String seededCasePresentationFormat(String seedKey) =>
+      _seededCasePresentationFormat(seedKey, seededCaseFormats);
+
+  static String _seededCasePresentationFormat(
+    String seedKey,
+    List<String> formats,
+  ) {
+    const modulus = 2147483647;
+    var state = 1;
+    for (final codeUnit in seedKey.toLowerCase().codeUnits) {
+      state = (state * 31 + codeUnit) % modulus;
+    }
+    // Park-Miller LCG keeps title assignments stable on native and web.
+    state = (state * 48271) % modulus;
+    return formats[state % formats.length];
   }
 
   static const List<CinematicSeedExample> movies = <CinematicSeedExample>[

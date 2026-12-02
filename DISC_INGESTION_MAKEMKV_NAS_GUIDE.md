@@ -10,7 +10,8 @@ It is intended for media you own or are otherwise authorized to copy. Copyright 
 - Starts one user-confirmed rip job at a time, writing into a unique subfolder below the selected output root.
 - Tracks process status, phase text, percentage from MakeMKV's current progress values, recent console events, exit code, and generated `.mkv` paths.
 - Stores up to 100 job records and at most 120 recent event lines per job in local app preferences. Jobs marked running after an app restart are changed to interrupted/failed instead of being reported as live.
-- Validates a completed MKV's file accessibility and EBML/Matroska header signature, then asks the user to review title, year, disc format, optional edition label, and optional poster URL before adding a metadata entry to the app's local catalog.
+- Validates a completed MKV's file accessibility and EBML/Matroska header signature, then asks the user to review title, year, disc format/region, content rating, runtime, catalog rating, cast/crew, genres, artwork, and optional edition details before adding a metadata entry to the app's local catalog.
+- Offers an optional TMDB title lookup for movie/TV imports. Returned title details, synopsis, poster, runtime, score, cast, directors, writers, music credits, genres, original title, and country are prefilled for review; the fields remain editable and missing values can be entered manually. Disc region and local content certification are selected/entered by the user because they depend on the physical edition and territory.
 
 ### Important validation limitation
 
@@ -27,7 +28,7 @@ A catalog record created by this flow does **not** store a raw Windows/NAS path 
 5. Open **Physical Media → Disc Ingestion Center** or the entry in **Innovation & Platform Hub**. Set the MakeMKV console path (commonly `C:\Program Files (x86)\MakeMKV\makemkvcon64.exe`) and output root; save settings and test write access.
 6. Insert a disc, detect drives, select the intended drive, confirm that you are authorized to make the copy, and start a job.
 7. By default, the title selector is `all`, matching MakeMKV's documented example and allowing multiple titles/extras. If you enter a numeric title index, confirm that index in MakeMKV first. Review the completed output files; do not assume every title on a disc is the main feature.
-8. Import each desired MKV separately. Review the metadata fields and provide a poster URL only from a source you are allowed to use. For TV discs, episodes, bonus content, commentaries, and soundtrack material, select an appropriate type and avoid labeling extras as a feature film.
+8. Import each desired MKV separately. Optionally look up movie/TV metadata, verify the match, and review or edit the results, including the disc region and content certification. The current MKV import does not identify audio CDs or provide album track lists; CD recognition/ripping is not part of this workflow. Provide a poster URL only from a source you are allowed to use. For TV discs, episodes, bonus content, commentaries, and soundtrack material, select an appropriate type and avoid labeling extras as a feature film.
 9. Configure your media server to scan the same destination, and verify playback through its authorized stream/gateway path. The local catalog import is not itself a media-server scanner.
 
 ## MakeMKV CLI used by the app

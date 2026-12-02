@@ -2,10 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_core.dart';
 import '../coming_soon_release_screen.dart';
-import '../dialogue_search.dart';
 import '../entertainment_extensions.dart';
 import '../models/media_case_style.dart';
-import '../song_identification_screen.dart';
 
 /// Shared entry points surfaced in the Store, Kiosk and private Theater.
 /// These are personal discovery tools, not shopping or ticketing actions.
@@ -36,20 +34,6 @@ class MediaExperienceTools extends StatelessWidget {
         color: const Color(0xFF8A5BC4),
         page: const MediaWrappedCollectionsScreen(),
       ),
-      _ExperienceAction(
-        title: 'Identify Music by Audio',
-        subtitle: 'Record a short sample to recognize a song',
-        icon: Icons.graphic_eq_rounded,
-        color: const Color(0xFF258E86),
-        page: const SongIdentificationScreen(),
-      ),
-      _ExperienceAction(
-        title: 'Identify Movie / Show',
-        subtitle: 'Remembered dialogue, scenes or descriptions',
-        icon: Icons.movie_filter_rounded,
-        color: const Color(0xFFB36F40),
-        page: const DialogueSearchScreen(),
-      ),
     ];
 
     return Column(
@@ -57,7 +41,7 @@ class MediaExperienceTools extends StatelessWidget {
       children: [
         if (showHeading) ...[
           Text(
-            'DISCOVER & IDENTIFY',
+            'DISCOVER',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.35,

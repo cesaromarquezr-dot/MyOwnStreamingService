@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_own_streaming_service/app_core.dart';
 import 'package:my_own_streaming_service/cinematic_seed_examples.dart';
 import 'package:my_own_streaming_service/home_owned_media_showcase.dart';
+import 'package:my_own_streaming_service/models/media_case_style.dart';
 
 MediaItem _media({
   required String title,
@@ -127,5 +128,97 @@ void main() {
     expect(
         titlesByCountry['China'], containsAll(<String>['Ze Hna', 'Ze Hna 2']));
     expect(titlesByCountry['France'], contains('Neobuczalni'));
+  });
+
+  test('assigns stable video formats separately from album formats', () {
+    final videoAssignments = CinematicSeedExamples.all
+        .map(CinematicSeedExamples.casePresentationFormatFor)
+        .toList(growable: false);
+    final albumAssignments = CinematicSeedExamples.albums
+        .map(CinematicSeedExamples.casePresentationFormatForAlbum)
+        .toList(growable: false);
+
+    expect(
+      videoAssignments
+          .every(CinematicSeedExamples.seededVideoCaseFormats.contains),
+      isTrue,
+    );
+    expect(
+      videoAssignments.toSet(),
+      containsAll(CinematicSeedExamples.seededVideoCaseFormats),
+    );
+    expect(
+      albumAssignments
+          .every(CinematicSeedExamples.seededAlbumCaseFormats.contains),
+      isTrue,
+    );
+    expect(
+      albumAssignments
+          .toSet()
+          .intersection(CinematicSeedExamples.seededVideoCaseFormats.toSet()),
+      isEmpty,
+    );
+    expect(
+      videoAssignments,
+      CinematicSeedExamples.all
+          .map(CinematicSeedExamples.casePresentationFormatFor),
+    );
+    expect(
+      albumAssignments,
+      CinematicSeedExamples.albums
+          .map(CinematicSeedExamples.casePresentationFormatForAlbum),
+    );
+  });
+
+  test('includes albums for the requested artists', () {
+    final artists = CinematicSeedExamples.albums
+        .map((album) => album.artist.toLowerCase())
+        .toSet();
+
+    expect(
+      artists,
+      containsAll(<String>[
+        'gorillaz',
+        'taylor swift',
+        'bruno mars',
+        'one direction',
+        'maroon 5',
+        'selena gomez',
+        'ariana grande',
+      ]),
+    );
+  });
+
+  test('normalizes each requested seeded case kind', () {
+    const formatsBySeedKind = <String, String>{
+      'dvd': 'DVD',
+      'bluRay': 'Blu-ray',
+      'ultraHd': '4K Ultra HD',
+      'steelbook': 'Steelbook',
+      'bluRayDvdCombo': 'Blu-ray + DVD Combo',
+      'ultraHdBluRayCombo': '4K Ultra HD + Blu-ray Combo',
+      'collectorEdition': "Collector's Edition",
+      'premiumBoxSet': 'Premium Box Set',
+      'slipcover': 'Slipcover Edition',
+      'cd': 'Audio CD',
+      'slimCd': 'Slim Jewel Case',
+      'digipak': 'Digipak',
+      'deluxeCd': 'Deluxe CD',
+      'doubleCd': 'Double CD',
+      'vinyl': 'Vinyl',
+      'tvSeason': 'TV Season Box',
+      'tvBox': 'TV Series Box Set',
+      'multiDiscBox': 'Multi-disc Box Set',
+      'collection': 'Collection',
+      'digital': 'Digital / not recorded',
+    };
+
+    for (final entry in formatsBySeedKind.entries) {
+      expect(
+        MediaCaseStyle.canonicalFormat(entry.key),
+        entry.value,
+        reason: entry.key,
+      );
+    }
   });
 }

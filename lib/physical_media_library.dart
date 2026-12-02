@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'app_core.dart';
 import 'details.dart';
 import 'disc_ingestion_center.dart';
+import 'home_owned_media_showcase.dart' show HomeOwnedMediaFormat;
+import 'models/media_case_style.dart';
 
 const _physicalAccent = Color(0xFF8B7CFF);
 
@@ -17,6 +19,27 @@ class PhysicalMediaLibraryScreen extends StatelessWidget {
         '4K UHD editions and their available HDR/audio metadata'),
     DiscFormat('CDs', 'Audio CD', Icons.music_note_rounded,
         'Albums and tracks imported from audio CDs'),
+  ];
+
+  static final browseFormats = <DiscFormat>[
+    for (final label in MediaCaseStyle.physicalFormatFilters)
+      if (label != 'Digital / not recorded')
+        DiscFormat(
+          label,
+          label,
+          label.toLowerCase().contains('cd')
+              ? Icons.music_note_rounded
+              : Icons.album_outlined,
+          'Catalog titles labeled $label',
+          usesDisplayFormat: true,
+        ),
+    const DiscFormat(
+      'Box Set',
+      'Box Set',
+      Icons.collections_bookmark_outlined,
+      'Catalog titles labeled as a box set or collection',
+      usesDisplayFormat: true,
+    ),
   ];
 
   @override
@@ -218,7 +241,9 @@ class _PhysicalMediaFormatScreenState extends State<PhysicalMediaFormatScreen> {
     final items = controller.library
         .where((m) =>
             m.isAccessibleTo(profile) &&
-            _matches(m.discType, format.sourceType) &&
+            (format.usesDisplayFormat
+                ? HomeOwnedMediaFormat.matchesFormat(m, format.sourceType)
+                : _matches(m.discType, format.sourceType)) &&
             (query.isEmpty ||
                 m.title.toLowerCase().contains(query) ||
                 (m.discTitle ?? '').toLowerCase().contains(query) ||
@@ -239,7 +264,9 @@ class _PhysicalMediaFormatScreenState extends State<PhysicalMediaFormatScreen> {
       appBar: AppBar(
         title: Text(format.label),
         backgroundColor: const Color(0xFF11111A),
-        actions: [
+        actions: format.usesDisplayFormat
+            ? const []
+            : [
           IconButton(
             tooltip: 'Disc and box-set collections',
             icon: const Icon(Icons.collections_bookmark_outlined),
@@ -253,6 +280,14 @@ class _PhysicalMediaFormatScreenState extends State<PhysicalMediaFormatScreen> {
         ],
       ),
       body: Column(children: [
+        if (format.usesDisplayFormat)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Text(
+              'Results use displayed catalog labels and do not confirm physical ownership.',
+              style: TextStyle(color: Colors.white60, fontSize: 12),
+            ),
+          ),
         Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
@@ -307,27 +342,35 @@ class _PhysicalMediaFormatScreenState extends State<PhysicalMediaFormatScreen> {
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         Icon(format.icon, color: _physicalAccent, size: 54),
                         const SizedBox(height: 14),
-                        Text('No ${format.label} imports yet',
+                        Text(
+                            format.usesDisplayFormat
+                                ? 'No ${format.label} titles yet'
+                                : 'No ${format.label} imports yet',
                             style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 19,
                                 fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
-                        const Text(
-                            'When you import media and its disc format is recorded, it will appear here automatically.',
+                        Text(
+                            format.usesDisplayFormat
+                                ? 'Titles with this displayed format will appear here.'
+                                : 'When you import media and its disc format is recorded, it will appear here automatically.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white60))
+                            style: const TextStyle(color: Colors.white60))
                       ])))
               : ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: items.length,
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    final detail = [
+                    final detail = <String>[
                       item.type,
+                      if (format.usesDisplayFormat)
+                        'Format: ${HomeOwnedMediaFormat.forMedia(item)}',
                       if (item.releaseYear != null) '${item.releaseYear}',
-                      if ((item.discTitle ?? '').trim().isNotEmpty)
-                        item.discTitle!.trim()
+                      if (!format.usesDisplayFormat &&
+                          (item.discTitle ?? '').trim().isNotEmpty)
+                        item.discTitle!.trim(),
                     ].join(' · ');
                     return Card(
                         color: const Color(0xFF171722),
@@ -684,5 +727,12 @@ class DiscFormat {
   final String sourceType;
   final IconData icon;
   final String description;
-  const DiscFormat(this.label, this.sourceType, this.icon, this.description);
+  final bool usesDisplayFormat;
+  const DiscFormat(
+    this.label,
+    this.sourceType,
+    this.icon,
+    this.description, {
+    this.usesDisplayFormat = false,
+  });
 }

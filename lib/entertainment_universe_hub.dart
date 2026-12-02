@@ -15,7 +15,6 @@ import 'personal_media_intelligence_center.dart';
 import 'profiles.dart';
 import 'profiles_permissions_hub.dart';
 import 'screens/smart_media_import_center_screen.dart';
-import 'song_identification_screen.dart';
 import 'watch_history_calendar.dart';
 
 /// A connected launch surface for the project's existing entertainment
@@ -412,20 +411,8 @@ class _EntertainmentUniverseHubScreenState
                 ),
               ),
               _sectionTitle(
-                'Identify & Collect',
-                'Identify music, inspect your physical media and keep imports reviewed',
-              ),
-              _actionCard(
-                context: context,
-                title: 'Identify Music',
-                description: 'Use the configured audio recognition provider to identify a song',
-                icon: Icons.graphic_eq_rounded,
-                accent: const Color(0xFFFFD28C),
-                onTap: () => _open(
-                  context,
-                  const SongIdentificationScreen(),
-                  '/app/identify-music',
-                ),
+                'Collect',
+                'Inspect your physical media and keep imports reviewed',
               ),
               _actionCard(
                 context: context,
