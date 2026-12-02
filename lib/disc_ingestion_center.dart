@@ -1303,6 +1303,55 @@ class _DiscImportManifestScreenState extends State<DiscImportManifestScreen> {
   void initState() {
     super.initState();
     _future = DiscIngestionService.instance.loadImportManifests();
+    AppController.instance.addListener(_refreshProfileMembership);
+  }
+
+  @override
+  void dispose() {
+    AppController.instance.removeListener(_refreshProfileMembership);
+    super.dispose();
+  }
+
+  void _refreshProfileMembership() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _rollbackImport(String mediaId) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Remove imported entry from this profile?'),
+        content: const Text(
+          'This hides the catalog entry from the active profile. It does not delete the media file, import history, or server metadata.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Remove entry'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await AppController.instance.removeFromLibrary(mediaId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Entry removed from this profile.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not roll back this import: $error'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
   }
 
   String _formatBytes(dynamic raw) {
@@ -1346,6 +1395,11 @@ class _DiscImportManifestScreenState extends State<DiscImportManifestScreen> {
     final hasProbe = manifest['streamInspectionSucceeded'] == true;
     final importedAt =
         DateTime.tryParse(manifest['importedAt']?.toString() ?? '');
+    final mediaId = manifest['mediaId']?.toString().trim() ?? '';
+    final app = AppController.instance;
+    final mediaIsInProfile = mediaId.isNotEmpty &&
+        app.library.any((media) =>
+            media.id == mediaId && media.isAccessibleTo(app.currentProfile));
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: ExpansionTile(
@@ -1427,6 +1481,24 @@ class _DiscImportManifestScreenState extends State<DiscImportManifestScreen> {
               title: const Text('Integrity and playback limits'),
               subtitle: Text(
                   'Checksum: ${manifest['checksumStatus'] ?? 'not computed'}. Full decode test: ${manifest['fullDecodeTested'] == true ? 'performed' : 'not performed'}. Playback URL created: ${manifest['playbackUrlCreated'] == true ? 'yes' : 'no'}. A container signature or stream probe is not a complete playback verification.')),
+          if (mediaId.isNotEmpty)
+            ListTile(
+              leading: Icon(mediaIsInProfile
+                  ? Icons.undo_rounded
+                  : Icons.check_circle_outline_rounded),
+              title: Text(mediaIsInProfile
+                  ? 'Rollback catalog import'
+                  : 'Not in the active profile'),
+              subtitle: Text(mediaIsInProfile
+                  ? 'Remove only the profile’s library entry. The imported file and history will be preserved.'
+                  : 'No library entry is currently visible to this profile. The imported file and history remain unchanged.'),
+              trailing: mediaIsInProfile
+                  ? OutlinedButton(
+                      onPressed: () => _rollbackImport(mediaId),
+                      child: const Text('Remove'),
+                    )
+                  : null,
+            ),
         ],
       ),
     );

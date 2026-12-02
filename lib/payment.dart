@@ -91,14 +91,6 @@ class _PaymentScreenState extends State<PaymentScreen>
       return;
     }
 
-    if (processorTransactionId.length < 6) {
-      setState(() {
-        errorMessage = 'The payment transaction ID is too short.';
-      });
-
-      return;
-    }
-
     FocusScope.of(context).unfocus();
 
     setState(() {
@@ -678,6 +670,7 @@ class _PaymentScreenState extends State<PaymentScreen>
         TextField(
           controller: transactionController,
           enabled: !processing,
+          maxLength: 512,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => completePayment(),
           style: const TextStyle(
@@ -687,7 +680,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           ),
           cursorColor: Colors.white,
           decoration: InputDecoration(
-            hintText: tr('Enter a 6+ digit test transaction ID'),
+            hintText: tr('Enter your payment transaction ID'),
             hintStyle: TextStyle(
               color: Colors.white.withValues(alpha: 0.28),
               fontSize: 14,
@@ -734,7 +727,7 @@ class _PaymentScreenState extends State<PaymentScreen>
         Padding(
           padding: const EdgeInsets.only(left: 3),
           child: UniversalText(
-            'Local mock checkout: enter any 6–32 digit number, for example 123456.',
+            'With PAYMENT_MOCK=true, local testing accepts any non-empty sequence of digits.',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.34),
               fontSize: 10.5,

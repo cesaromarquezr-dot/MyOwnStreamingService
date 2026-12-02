@@ -7,6 +7,7 @@ import '../entertainment_studio.dart';
 import 'integration_studio_screen.dart';
 import '../library_protection_center.dart';
 import '../media_health_screen.dart';
+import '../ownership_edition_manager.dart';
 import '../presence/account_profile_presence_service.dart';
 import '../profile_administration.dart';
 import '../profile_content_safety.dart';
@@ -88,7 +89,8 @@ class EntertainmentCommandCenterScreen extends StatelessWidget {
             title: 'Recommendation Transparency',
             subtitle:
                 'Inspect recommendation signals and provide feedback on suggestions.',
-            onTap: () => _open(context, const RecommendationTransparencyScreen())),
+            onTap: () =>
+                _open(context, const RecommendationTransparencyScreen())),
         _CommandAction(
             icon: Icons.privacy_tip_outlined,
             title: 'Privacy & Ownership',
@@ -121,10 +123,16 @@ class EntertainmentCommandCenterScreen extends StatelessWidget {
             onTap: () => _open(context, const BackgroundTaskCenterScreen())),
         _CommandAction(
             icon: Icons.health_and_safety_outlined,
-            title: 'Media Library Health',
+            title: 'Media Intelligence Center',
             subtitle:
                 'Review missing artwork, descriptions, streams, audio and subtitle metadata.',
             onTap: () => _open(context, const MediaHealthScreen())),
+        _CommandAction(
+            icon: Icons.library_books_outlined,
+            title: 'Ownership & Editions',
+            subtitle:
+                'Review ownership status, digital and physical formats, wishlist entries, and known editions.',
+            onTap: () => _open(context, const OwnershipEditionManagerScreen())),
         _CommandAction(
             icon: Icons.backup_outlined,
             title: 'Backup & Recovery',

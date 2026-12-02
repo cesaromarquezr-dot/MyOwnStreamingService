@@ -32,6 +32,7 @@ import 'localization.dart';
 import 'player.dart';
 import 'physical_media_library.dart';
 import 'recommendation_ownership.dart';
+import 'widgets/media_case_3d_view.dart';
 import 'media_recommendation_kinds.dart';
 import 'music_catalog_screen.dart'
     show MusicAlbumPageScreen, SpotifyAlbumDetailsScreen;
@@ -118,7 +119,8 @@ String _musicLookupKey(String value) => value
     .replaceAll(RegExp(r"[\s\-_.,:;!?()\[\]{}\\/]+"), '');
 
 bool _isLocalPlayableMusicTrack(MusicTrack track) =>
-    !_isMusicDemoTrackForHome(track) && track.audioUrl?.trim().isNotEmpty == true;
+    !_isMusicDemoTrackForHome(track) &&
+    track.audioUrl?.trim().isNotEmpty == true;
 
 bool _isMusicDemoTrackForHome(MusicTrack track) =>
     track.id.startsWith('demo-catalog-track-') ||
@@ -2772,12 +2774,15 @@ class HomeBecauseYouWatchedPeopleShelves extends StatelessWidget {
             ),
             HomeArrowRail(
               height: 210,
-              itemCount: RecommendationMediaKinds.group(shelf.items)[kind]!.length,
+              itemCount:
+                  RecommendationMediaKinds.group(shelf.items)[kind]!.length,
               separatorExtent: 12,
               padding: const EdgeInsets.symmetric(horizontal: 48),
               itemBuilder: (context, index) {
-                final media = RecommendationMediaKinds.group(shelf.items)[kind]![index];
-                final ownedRecord = RecommendationOwnershipMatcher.findOwnedMediaForMedia(
+                final media =
+                    RecommendationMediaKinds.group(shelf.items)[kind]![index];
+                final ownedRecord =
+                    RecommendationOwnershipMatcher.findOwnedMediaForMedia(
                   media: media,
                   controller: controller,
                 );
@@ -3247,7 +3252,10 @@ class _HomeReasonedMusicRecommendationsState
   }
 
   List<Map<String, dynamic>> _rows(dynamic raw) => raw is List
-      ? raw.whereType<Map>().map((row) => Map<String, dynamic>.from(row)).toList()
+      ? raw
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList()
       : <Map<String, dynamic>>[];
 
   Future<String?> _spotifyArtistId(String artist) async {
@@ -3269,15 +3277,17 @@ class _HomeReasonedMusicRecommendationsState
     return artists.length == 1 ? artists.first['id']?.toString() : null;
   }
 
-  List<_HomeMusicAlbumRecommendation> _albumRows(
-      dynamic raw, String artist, {Set<String> excludeTitles = const {}}) {
+  List<_HomeMusicAlbumRecommendation> _albumRows(dynamic raw, String artist,
+      {Set<String> excludeTitles = const {}}) {
     final seen = <String>{};
     final excluded = excludeTitles.map(_musicLookupKey).toSet();
     final output = <_HomeMusicAlbumRecommendation>[];
     for (final row in _rows(raw)) {
       final id = row['id']?.toString().trim() ?? '';
       final title = (row['title'] ?? row['name'])?.toString().trim() ?? '';
-      if (id.isEmpty || title.isEmpty || excluded.contains(_musicLookupKey(title))) {
+      if (id.isEmpty ||
+          title.isEmpty ||
+          excluded.contains(_musicLookupKey(title))) {
         continue;
       }
       final key = _musicLookupKey(title);
@@ -3318,7 +3328,8 @@ class _HomeReasonedMusicRecommendationsState
       if (!mounted || request != _request) return;
       final relatedArtists = _rows(relatedPayload['items'])
           .map((row) => (row['name'] ?? row['artist'] ?? '').toString().trim())
-          .where((name) => name.isNotEmpty &&
+          .where((name) =>
+              name.isNotEmpty &&
               _musicLookupKey(name) != _musicLookupKey(seed.artist))
           .toList(growable: false);
       final sameArtist = await sameArtistFuture;
@@ -3332,10 +3343,14 @@ class _HomeReasonedMusicRecommendationsState
         if (!mounted || request != _request) return;
       }
       final seen = <String>{};
-      final deduplicated = relatedAlbums.where((album) {
-        final key = '${_musicLookupKey(album.artist)}:${_musicLookupKey(album.title)}';
-        return seen.add(key);
-      }).take(12).toList(growable: false);
+      final deduplicated = relatedAlbums
+          .where((album) {
+            final key =
+                '${_musicLookupKey(album.artist)}:${_musicLookupKey(album.title)}';
+            return seen.add(key);
+          })
+          .take(12)
+          .toList(growable: false);
       if (mounted && request == _request) {
         setState(() {
           _sameArtistAlbums = sameArtist.take(12).toList(growable: false);
@@ -3404,7 +3419,8 @@ class _HomeReasonedMusicRecommendationsState
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _openAlbum(context, album),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Stack(fit: StackFit.expand, children: [
                 if ((album.imageUrl ?? '').startsWith('http'))
@@ -3436,8 +3452,8 @@ class _HomeReasonedMusicRecommendationsState
                 ),
                 if (localTracks.isNotEmpty &&
                     localTracks.any((row) =>
-                        (MusicLibraryStore.instance.listenCounts[
-                                row['id']?.toString() ?? ''] ??
+                        (MusicLibraryStore.instance
+                                .listenCounts[row['id']?.toString() ?? ''] ??
                             0) >
                         0))
                   const Positioned(
@@ -3462,7 +3478,8 @@ class _HomeReasonedMusicRecommendationsState
               child: Text(album.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w800)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 7),
@@ -3512,7 +3529,8 @@ class _HomeReasonedMusicRecommendationsState
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _DiscoverySectionHeader(
         title: 'Because you listened to “${seed.album}”',
-        subtitle: 'More albums by ${seed.artist}; ownership is shown on each album',
+        subtitle:
+            'More albums by ${seed.artist}; ownership is shown on each album',
       ),
       if (_loading && uniqueSameArtist.isEmpty)
         const Padding(
@@ -3537,7 +3555,8 @@ class _HomeReasonedMusicRecommendationsState
       const SizedBox(height: 12),
       _DiscoverySectionHeader(
         title: 'Because you like ${seed.artist}',
-        subtitle: 'Albums from related artists based on music catalog relationships',
+        subtitle:
+            'Albums from related artists based on music catalog relationships',
       ),
       if (_loading && related.isEmpty)
         const Padding(
@@ -3547,7 +3566,8 @@ class _HomeReasonedMusicRecommendationsState
       else if (related.isEmpty)
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Text('Related artist albums will appear when the music catalog is connected.',
+          child: Text(
+              'Related artist albums will appear when the music catalog is connected.',
               style: TextStyle(color: Colors.white54, fontSize: 12)),
         )
       else
@@ -4910,20 +4930,15 @@ class HomeCollectionShelves extends StatelessWidget {
                             padding: const EdgeInsets.all(13),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 40,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    color:
-                                        _discoveryAccent.withValues(alpha: .14),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(
-                                    collection.isAutomatic
-                                        ? Icons.auto_awesome_mosaic_rounded
-                                        : Icons.collections_bookmark_rounded,
-                                    color: _discoveryAccent,
-                                  ),
+                                MediaCase3DView(
+                                  title: collection.name,
+                                  imageUrl: collectionItems.isEmpty
+                                      ? null
+                                      : collectionItems.first.imageUrl,
+                                  format: 'BOX SET',
+                                  width: 64,
+                                  height: 86,
+                                  caseColor: _discoveryAccent.toARGB32(),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(

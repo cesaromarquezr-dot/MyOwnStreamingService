@@ -1278,7 +1278,7 @@ class MusicPlaybackController extends ChangeNotifier {
         !value.isCompleted) {
       final now = DateTime.now();
       if (_lastProgressSyncAt == null ||
-          now.difference(_lastProgressSyncAt!) >= const Duration(seconds: 12)) {
+          now.difference(_lastProgressSyncAt!) >= const Duration(seconds: 5)) {
         _lastProgressSyncAt = now;
         final normalized =
             (value.position.inMilliseconds / value.duration.inMilliseconds)

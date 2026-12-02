@@ -12,6 +12,7 @@ import 'core/services/library_protection_service.dart';
 import 'core/services/library_metadata_snapshot_service.dart';
 import 'details.dart';
 import 'library_membership_store.dart';
+import 'media_content_backup_center.dart';
 
 /// A non-destructive control center for backups, duplicate review, and repair.
 /// It deliberately offers no bulk-delete or automatic-merge operation.
@@ -445,6 +446,16 @@ class _LibraryProtectionCenterScreenState
                 ),
               );
             },
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const MediaContentBackupCenterScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.video_library_outlined),
+            label: const Text('Back up movies, shows, and music files'),
           ),
           const SizedBox(height: 10),
           _metricCard(

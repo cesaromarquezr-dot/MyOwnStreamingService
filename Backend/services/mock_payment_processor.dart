@@ -16,7 +16,7 @@ import 'payment_service.dart';
 
 /// Creates a development-only payment processor verifier.
 ///
-/// Local test transaction IDs may be any 6-32 digit value. IDs beginning with
+/// Local test transaction IDs may be any non-empty digit sequence. IDs beginning with
 /// `FAIL` intentionally simulate a processor-declined transaction so the
 /// failure path can be tested.
 PaymentProcessorVerifier createMockPaymentProcessorVerifier() {
@@ -41,12 +41,10 @@ PaymentProcessorVerifier createMockPaymentProcessorVerifier() {
       );
     }
 
-    final isNumericTestId =
-        RegExp(r'^\d{6,32}$').hasMatch(transactionId);
+    final isNumericTestId = RegExp(r'^\d+$').hasMatch(transactionId);
 
-    final isPrefixedTestId =
-        RegExp(r'^MOCK-[A-Z0-9_-]{3,64}$')
-            .hasMatch(transactionId.toUpperCase());
+    final isPrefixedTestId = RegExp(r'^MOCK-[A-Z0-9_-]{3,64}$')
+        .hasMatch(transactionId.toUpperCase());
 
     if (!isNumericTestId && !isPrefixedTestId) {
       return PaymentVerificationResult(

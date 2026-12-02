@@ -60,6 +60,14 @@ typedef PaymentProcessorVerifier = Future<PaymentVerificationResult> Function(
   String processorTransactionId,
 );
 
+class PaymentVerificationUnavailableException implements Exception {
+  const PaymentVerificationUnavailableException();
+
+  @override
+  String toString() =>
+      'Payment verification is unavailable because no payment provider is configured.';
+}
+
 class PaymentService {
   final Database database;
   final SubscriptionService subscriptionService;
@@ -568,11 +576,7 @@ class PaymentService {
     final verifier = processorVerifier;
 
     if (verifier == null) {
-      throw StateError(
-        'Payment processor verification is not configured. '
-        'The subscription cannot be activated from a client-supplied '
-        'transaction ID.',
-      );
+      throw const PaymentVerificationUnavailableException();
     }
 
     final verification = await verifier(

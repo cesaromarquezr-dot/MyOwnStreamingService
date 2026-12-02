@@ -29,8 +29,8 @@ class PlaybackProgressSyncService {
   static const String _prefsPrefix = 'moss_playback_progress_sync_v1_';
   static final Map<String, Timer> _timers = <String, Timer>{};
   static final Map<String, Future<void>> _writeTails = <String, Future<void>>{};
-  static final Map<String, ({DateTime at, double progress})>
-      _lastLocalWrite = <String, ({DateTime at, double progress})>{};
+  static final Map<String, ({DateTime at, double progress})> _lastLocalWrite =
+      <String, ({DateTime at, double progress})>{};
 
   static String _key(String profileId) => '$_prefsPrefix${profileId.trim()}';
 
@@ -59,10 +59,12 @@ class PlaybackProgressSyncService {
     if (values.length > 300) {
       final ordered = values.entries.toList()
         ..sort((a, b) {
-          final aTime = DateTime.tryParse(a.value['updatedAt']?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
-          final bTime = DateTime.tryParse(b.value['updatedAt']?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+          final aTime =
+              DateTime.tryParse(a.value['updatedAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+          final bTime =
+              DateTime.tryParse(b.value['updatedAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
           return bTime.compareTo(aTime);
         });
       values
@@ -89,7 +91,7 @@ class PlaybackProgressSyncService {
     final now = DateTime.now().toUtc();
     final last = _lastLocalWrite[throttleKey];
     if (last != null &&
-        now.difference(last.at) < const Duration(seconds: 8) &&
+        now.difference(last.at) < const Duration(seconds: 2) &&
         (normalized - last.progress).abs() < 0.015) {
       return;
     }
@@ -134,7 +136,9 @@ class PlaybackProgressSyncService {
         recordType: _recordType,
       );
       for (final record in records) {
-        if (record['recordKey'] != _recordKey || record['data'] is! Map) continue;
+        if (record['recordKey'] != _recordKey || record['data'] is! Map) {
+          continue;
+        }
         final data = Map<String, dynamic>.from(record['data'] as Map);
         final entries = data['entries'];
         if (entries is! Map) continue;
@@ -146,10 +150,12 @@ class PlaybackProgressSyncService {
             values[entry.key.toString()] = remoteEntry;
             continue;
           }
-          final localDate = DateTime.tryParse(localEntry['updatedAt']?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
-          final remoteDate = DateTime.tryParse(remoteEntry['updatedAt']?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+          final localDate =
+              DateTime.tryParse(localEntry['updatedAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+          final remoteDate =
+              DateTime.tryParse(remoteEntry['updatedAt']?.toString() ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
           if (remoteDate.isAfter(localDate)) {
             values[entry.key.toString()] = remoteEntry;
           }
@@ -197,7 +203,9 @@ class PlaybackProgressSyncService {
           recordType: _recordType,
         );
         for (final record in records) {
-          if (record['recordKey'] != _recordKey || record['data'] is! Map) continue;
+          if (record['recordKey'] != _recordKey || record['data'] is! Map) {
+            continue;
+          }
           final data = Map<String, dynamic>.from(record['data'] as Map);
           final entries = data['entries'];
           if (entries is! Map) continue;
@@ -217,11 +225,13 @@ class PlaybackProgressSyncService {
     // Older app builds may have progress in the controller but no timestamp
     // journal yet. Keep it as a fallback; a timestamped cloud entry wins.
     for (final entry in currentProgress.entries) {
-      local.putIfAbsent(entry.key, () => <String, dynamic>{
-        'progress': entry.value,
-        'updatedAt': DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
-            .toIso8601String(),
-      });
+      local.putIfAbsent(
+          entry.key,
+          () => <String, dynamic>{
+                'progress': entry.value,
+                'updatedAt': DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+                    .toIso8601String(),
+              });
     }
 
     final merged = <String, Map<String, dynamic>>{};
@@ -234,10 +244,12 @@ class PlaybackProgressSyncService {
       } else if (remoteEntry == null) {
         merged[id] = localEntry;
       } else {
-        final localDate = DateTime.tryParse(localEntry['updatedAt']?.toString() ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
-        final remoteDate = DateTime.tryParse(remoteEntry['updatedAt']?.toString() ?? '') ??
-            DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+        final localDate =
+            DateTime.tryParse(localEntry['updatedAt']?.toString() ?? '') ??
+                DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+        final remoteDate =
+            DateTime.tryParse(remoteEntry['updatedAt']?.toString() ?? '') ??
+                DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
         merged[id] = remoteDate.isAfter(localDate) ? remoteEntry : localEntry;
       }
     }
@@ -253,8 +265,10 @@ class PlaybackProgressSyncService {
       if (value != null && value.isFinite) {
         result[entry.key] = value.clamp(0.0, 1.0).toDouble();
       }
-      final position = int.tryParse(entry.value['positionSeconds']?.toString() ?? '');
-      final duration = int.tryParse(entry.value['durationSeconds']?.toString() ?? '');
+      final position =
+          int.tryParse(entry.value['positionSeconds']?.toString() ?? '');
+      final duration =
+          int.tryParse(entry.value['durationSeconds']?.toString() ?? '');
       if (position != null && position >= 0) positions[entry.key] = position;
       if (duration != null && duration > 0) durations[entry.key] = duration;
     }

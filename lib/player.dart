@@ -79,6 +79,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _initialScheduledSeekApplied = false;
   String? _lastTheaterStatus;
   DateTime? _lastTheaterProgressSync;
+  DateTime? _lastLocalProgressCheckpoint;
 
   bool get _usesAdaptivePlayback {
     final value = widget.media.playbackUrl?.trim() ?? '';
@@ -179,6 +180,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     int? durationSeconds,
   }) {
     if (!_canWritePlaybackProgress) return;
+    _lastLocalProgressCheckpoint = DateTime.now();
     AppController.instance.updatePlaybackProgress(
       widget.media.id,
       progress,
@@ -473,7 +475,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
           'previewing', state.position.inSeconds.toDouble());
     }
 
-    if ((position - normalizedPosition).abs() > 0.005) {
+    final now = DateTime.now();
+    if ((position - normalizedPosition).abs() > 0.005 ||
+        _lastLocalProgressCheckpoint == null ||
+        now.difference(_lastLocalProgressCheckpoint!) >=
+            const Duration(seconds: 3)) {
       position = normalizedPosition;
 
       _savePlaybackProgress(

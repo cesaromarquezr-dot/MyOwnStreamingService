@@ -34,6 +34,7 @@
 //     TLS_PRIVATE_KEY_PASSWORD
 //     ARM_MOCK
 //     ARM_MOCK_VERIFY_FAIL
+//     PAYMENT_MOCK (local development only)
 //     ARM_SERVER_URL
 //     ARM_USERNAME
 //     ARM_PASSWORD
@@ -132,8 +133,18 @@ import 'lib/media_experience/repositories/media_experience_routes.dart';
 import 'lib/theater/routes/theater_routes.dart';
 
 PaymentProcessorVerifier? _createPaymentProcessorVerifier() {
-  final mockEnabled =
-      (Platform.environment['ARM_MOCK'] ?? '').trim().toLowerCase() == 'true';
+  final mockEnabled = (Platform.environment['PAYMENT_MOCK'] ?? '')
+          .trim()
+          .toLowerCase() ==
+      'true';
+  final isProduction = const ['APP_ENV', 'NODE_ENV'].any((name) {
+    final value = (Platform.environment[name] ?? '').trim().toLowerCase();
+    return value == 'production' || value == 'prod';
+  });
+
+  if (mockEnabled && isProduction) {
+    throw StateError('PAYMENT_MOCK must not be enabled in production.');
+  }
 
   if (!mockEnabled) {
     developer.log(

@@ -5,6 +5,8 @@ import 'core/services/library_protection_service.dart';
 import 'details.dart';
 import 'library_protection_center.dart';
 import 'music.dart';
+import 'storage_dashboard.dart';
+import 'media_content_backup_center.dart';
 
 /// Non-destructive diagnostics for the active profile's media catalog.
 /// This screen reports metadata gaps; it does not delete or rewrite media.
@@ -240,11 +242,13 @@ class _MediaHealthScreenState extends State<MediaHealthScreen> {
         _missingPlaybackSources +
         _missingAlbumArtwork +
         _missingAudioFiles +
-        incompleteSeasons.length;
+        incompleteSeasons.length +
+        duplicates.length +
+        duplicateMusicGroups.length;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Media Library Health'),
+        title: const Text('Media Intelligence Center'),
         actions: [
           IconButton(
             tooltip: 'Recalculate diagnostics',
@@ -460,7 +464,7 @@ class _MediaHealthScreenState extends State<MediaHealthScreen> {
                   ),
                 )),
           const SizedBox(height: 18),
-          Text('Repair queue',
+          Text('Fix It Assistant · Review queue',
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
@@ -474,6 +478,22 @@ class _MediaHealthScreenState extends State<MediaHealthScreen> {
           else
             ...findings.take(30).map(_findingTile),
           const SizedBox(height: 14),
+          FilledButton.tonalIcon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const StorageDashboardScreen(),
+            )),
+            icon: const Icon(Icons.storage_rounded),
+            label: const Text('Open Storage Dashboard'),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const MediaContentBackupCenterScreen(),
+            )),
+            icon: const Icon(Icons.backup_rounded),
+            label: const Text('Back up media files'),
+          ),
+          const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => const LibraryProtectionCenterScreen(),
@@ -483,7 +503,7 @@ class _MediaHealthScreenState extends State<MediaHealthScreen> {
           ),
           const SizedBox(height: 10),
           const Text(
-            'Limitations: these checks inspect indexed metadata and URL shape, not remote server availability. An empty direct URL is not proof that an item cannot play. Potential title/music duplicates and missing episodes are review suggestions only; editions are never merged or deleted automatically. Trailing episode gaps are not inferred unless a season declares its expected episode count. The backup center stores local settings checkpoints and exports a sanitized metadata snapshot; it does not back up movie/music files or replace a server database backup.',
+            'Limitations: these checks inspect indexed metadata and URL shape, not remote server availability. An empty direct URL is not proof that an item cannot play. Potential title/music duplicates and missing episodes are review suggestions only; editions are never merged or deleted automatically. Trailing episode gaps are not inferred unless a season declares its expected episode count. Settings checkpoints and metadata exports do not contain media files; use Media Content Backup for a separate file copy. Server database backups remain a separate responsibility.',
             style: TextStyle(fontSize: 12, height: 1.4),
           ),
         ],

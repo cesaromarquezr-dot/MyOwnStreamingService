@@ -62,9 +62,7 @@ class AllOwnedMediaCatalog {
     final profile = controller.currentProfile;
     return controller.library.where((media) {
       if (!media.isAccessibleTo(profile)) return false;
-      if (_nonOwnedSources.contains(media.addedSource.trim().toLowerCase())) {
-        return false;
-      }
+      if (!controller.isOwned(media.id)) return false;
       return kindOf(media) != null;
     }).toList(growable: false);
   }
@@ -164,14 +162,6 @@ class AllOwnedMediaCatalog {
     'feature film',
     'motion picture',
     'cinema movie',
-  };
-
-  static const Set<String> _nonOwnedSources = <String>{
-    'demo-preview',
-    'preview-only',
-    'not-playable',
-    'catalog-example',
-    'music-artist-example',
   };
 
   static String? _countryKey(MediaItem media) {

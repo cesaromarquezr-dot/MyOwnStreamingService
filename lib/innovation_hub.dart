@@ -20,7 +20,7 @@ import 'streaming_experience.dart' show StreamingExperienceSettingsScreen;
 import 'self_driving_network_center.dart';
 import 'production_readiness.dart' show ProductionReadinessDashboardScreen;
 import 'media_night_features.dart' show MyDataPrivacyCenterScreen;
-import 'interface_experience_studio.dart';
+import 'interface_appearance.dart';
 
 /// A discoverable entry point for major feature modules that previously lived
 /// as separate Dart screens. It links the modules into the primary app flow
@@ -255,12 +255,11 @@ class InnovationHubScreen extends StatelessWidget {
       stage: 'Playback Preferences',
     ),
     _InnovationEntry(
-      title: 'Interface Experience & Seasonal Rules',
-      subtitle:
-          'Customize Classic, Store, Kiosk and Theater experiences, including seasonal appearance behavior.',
+      title: 'Classic Appearance',
+      subtitle: 'Customize the Classic interface appearance.',
       icon: Icons.palette_outlined,
-      builder: () => const InterfaceExperienceStudioScreen(),
-      stage: 'Experience Studio',
+      builder: () => const ClassicAppearanceScreen(),
+      stage: 'Classic Appearance',
     ),
     _InnovationEntry(
       title: 'Smart Media Librarian Audit',

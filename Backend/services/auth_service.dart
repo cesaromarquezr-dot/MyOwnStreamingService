@@ -341,7 +341,7 @@ class AuthService {
   // ---------------------------------------------------------------------------
 
   bool canLogin(Account account) {
-    return account.hasActiveSubscription;
+    return account.id.trim().isNotEmpty;
   }
 
   bool requiresPayment(Account account) {
@@ -476,17 +476,6 @@ class AuthService {
       await database.persistAccountAndWait(account);
     }
 
-    if (!account.hasActiveSubscription) {
-      await _audit(
-        'login_blocked_subscription',
-        accountId: account.id,
-      );
-
-      throw Exception(
-        'Your subscription is not active. Complete payment before logging in.',
-      );
-    }
-
     final recentFailures = database.recentFailedLoginCount(normalizedLogin);
 
     final normalizedIp = _normalizeIp(ipAddress);
@@ -605,13 +594,6 @@ class AuthService {
       throw ArgumentError.value(
           provider, 'provider', 'Unsupported sign-in provider.');
     }
-    if (!account.hasActiveSubscription) {
-      await _audit('login_blocked_subscription',
-          accountId: account.id, metadata: {'provider': normalizedProvider});
-      throw Exception(
-          'Your subscription is not active. Complete payment before logging in.');
-    }
-
     const ownerMemberIdPrefix = 'owner_';
     if (account.mfaEnabled) {
       account.mfaChallengeMemberId = '$ownerMemberIdPrefix${account.id}';
@@ -888,12 +870,6 @@ class AuthService {
 
       throw Exception(
         'MFA verification is not available for this account.',
-      );
-    }
-
-    if (!account.hasActiveSubscription) {
-      throw Exception(
-        'Your subscription is not active. Complete payment before logging in.',
       );
     }
 

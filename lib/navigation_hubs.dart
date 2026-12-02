@@ -18,6 +18,7 @@ import 'library_organization_studio.dart';
 import 'all_owned_media.dart';
 import 'server_control_center.dart';
 import 'virtual_libraries.dart';
+import 'marvel_timeline.dart';
 
 class LibraryHubScreen extends StatelessWidget {
   const LibraryHubScreen({super.key});
@@ -115,6 +116,15 @@ class LibraryHubScreen extends StatelessWidget {
               'Netflix-style genre, director, cast, studio, language and mood shelves',
               Icons.category_rounded,
               () => _push(context, const VirtualLibrariesScreen()),
+            ),
+          ),
+          _hubCard(
+            context,
+            _HubEntry(
+              'Marvel Timeline',
+              'Browse all 216 Marvel movie, show and special references by release year',
+              Icons.auto_awesome_rounded,
+              () => _push(context, const MarvelTimelineScreen()),
             ),
           ),
           _hubCard(
@@ -415,6 +425,7 @@ void _push(BuildContext context, Widget page) {
     AllOwnedMediaScreen() => 'all-owned-media',
     ServerControlCenterScreen() => 'server-control-center',
     VirtualLibrariesScreen() => 'virtual-libraries',
+    MarvelTimelineScreen() => 'marvel-timeline',
     _ => null,
   };
   Navigator.push(

@@ -90,6 +90,22 @@ class Subscription {
   }
 }
 
+const Set<String> _nonOwnedMediaSources = <String>{
+  'arm-mock-placeholder',
+  'catalog-example',
+  'catalog-reference',
+  'demo-preview',
+  'external-catalog',
+  'music-artist-example',
+  'not-playable',
+  'preview-only',
+  'reference-only',
+  'verified-soundtrack-index',
+};
+
+bool isNonOwnedMediaSource(String source) =>
+    _nonOwnedMediaSources.contains(source.trim().toLowerCase());
+
 /// Implements the `MediaItem` class for this feature or UI component.
 class MediaItem {
   final String id;
@@ -4142,6 +4158,7 @@ class AppController extends ChangeNotifier {
     return library.any(
       (item) =>
           item.id == mediaId &&
+          !isNonOwnedMediaSource(item.addedSource) &&
           !_isHiddenFromCurrentProfile(item.id) &&
           item.isAccessibleTo(currentProfile),
     );
@@ -8736,8 +8753,12 @@ class DetailsCustomizationStore {
         seasonSelectorStyle: m['seasonSelectorStyle']?.toString() ?? 'Buttons',
         episodeNaming: m['episodeNaming']?.toString() ?? 'Actual Title',
         layoutPreset: m['layoutPreset']?.toString() ?? 'Classic',
-        backdropDim: ((m['backdropDim'] as num?)?.toDouble() ?? .76).clamp(0.0, 1.0).toDouble(),
-        backdropBlur: ((m['backdropBlur'] as num?)?.toDouble() ?? 0).clamp(0.0, 24.0).toDouble(),
+        backdropDim: ((m['backdropDim'] as num?)?.toDouble() ?? .76)
+            .clamp(0.0, 1.0)
+            .toDouble(),
+        backdropBlur: ((m['backdropBlur'] as num?)?.toDouble() ?? 0)
+            .clamp(0.0, 24.0)
+            .toDouble(),
         sectionOrder: (m['sectionOrder'] is List)
             ? List<String>.from(m['sectionOrder'] as List)
             : null,

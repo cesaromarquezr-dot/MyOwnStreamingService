@@ -18,6 +18,7 @@ import 'widgets/added_by_profile_label.dart';
 import 'cinematic_title_fonts.dart';
 import 'backend_api.dart';
 import 'core/services/self_driving_network_engine.dart';
+import 'core/services/media_content_backup_service.dart';
 import 'library_release.dart';
 import 'physical_media_library.dart';
 import 'media_health_screen.dart';
@@ -28,7 +29,7 @@ import 'rating_system.dart';
 import 'user_rating_store.dart';
 import 'player.dart';
 import 'seasonal_collections.dart';
-import 'profiles.dart';
+import 'profile_selection_cinematic.dart';
 import 'account_settings.dart';
 import 'device_features.dart';
 import 'how_it_works.dart';
@@ -36,6 +37,8 @@ import 'music.dart';
 import 'home_server.dart';
 import 'home_widgets.dart';
 import 'home_browse_experience.dart';
+import 'home_owned_media_showcase.dart';
+import 'focus_genre_results_screen.dart';
 import 'home_streaming_discovery.dart';
 import 'weekly_top10.dart';
 import 'home_cinematic_recommendations.dart';
@@ -94,13 +97,14 @@ import 'discovery_center.dart';
 import 'performer_universe.dart';
 import 'entertainment_universe_hub.dart';
 import 'personal_media_intelligence_center.dart';
-import 'interface_experience_studio.dart';
 import 'interface_experience.dart';
 import 'interface_appearance.dart';
+import 'app_theme.dart';
+import 'ownership_edition_manager.dart';
+import 'universal_playback_center.dart';
 import 'media_experience/media_experience.dart';
-import 'kiosk/kiosk.dart';
-import 'theater/theater.dart';
 import 'collections/collections.dart';
+import 'marvel_timeline.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -135,6 +139,9 @@ Future<void> main() async {
     // the UI isolate and local disk.
     Timer(const Duration(seconds: 3), () {
       unawaited(AutomaticBackupService.instance.initialize());
+      unawaited(
+        MediaContentBackupService.instance.runScheduledBackupIfDue(),
+      );
     });
   });
 }
@@ -654,6 +661,7 @@ class _AppPageSurface extends StatelessWidget {
         AppAccessibilitySettings.instance,
         HomeCustomizationStore.revision,
         EnergySaverController.instance,
+        ClassicThemeController.instance,
       ]),
       builder: (context, _) {
         final accessibilityProfileId =
@@ -662,17 +670,19 @@ class _AppPageSurface extends StatelessWidget {
           AppAccessibilitySettings.instance.ensureLoaded(
             profileId: accessibilityProfileId,
           );
+          ClassicThemeController.instance.ensureLoaded(accessibilityProfileId);
         });
         final appearance = _PageAppearanceStore.forPage(_appPageState.pageId);
         final accessibility = AppAccessibilitySettings.instance;
         final energy = EnergySaverController.instance;
         final oledBlack = energy.oledBlackTheme;
+        final baseTheme = ClassicThemeController.instance.theme;
+        final isLight = baseTheme.brightness == Brightness.light;
         final density = switch (appearance.density) {
           'Compact' => VisualDensity.compact,
           'Spacious' => const VisualDensity(horizontal: 1, vertical: 1),
           _ => VisualDensity.standard,
         };
-        final baseTheme = Theme.of(context);
         final highContrastScheme = ColorScheme.fromSeed(
           seedColor: Colors.white,
           brightness: baseTheme.brightness,
@@ -697,25 +707,41 @@ class _AppPageSurface extends StatelessWidget {
           surfaceContainerHigh: const Color(0xFF030303),
           surfaceContainerHighest: const Color(0xFF060606),
         );
+        final presetSurface = isLight
+            ? Colors.white
+            : switch (appearance.themePreset) {
+                'Netflix Inspired' => const Color(0xFF181818),
+                'Prime Video Inspired' => const Color(0xFF102B49),
+                'YouTube Inspired' => const Color(0xFF202020),
+                _ => const Color(0xFF171A22),
+              };
+        final presetInputSurface = isLight
+            ? const Color(0xFFF0F0F2)
+            : switch (appearance.themePreset) {
+                'Netflix Inspired' => const Color(0xFF242424),
+                'Prime Video Inspired' => const Color(0xFF0D3458),
+                'YouTube Inspired' => const Color(0xFF272727),
+                _ => const Color(0xFF151515),
+              };
         final theme = baseTheme.copyWith(
           scaffoldBackgroundColor: accessibility.highContrast || oledBlack
               ? Colors.black
-              : Color(appearance.backgroundColor),
+              : isLight
+                  ? baseTheme.scaffoldBackgroundColor
+                  : Color(appearance.backgroundColor),
           canvasColor: oledBlack ? Colors.black : baseTheme.canvasColor,
           colorScheme: accessibility.highContrast
               ? highContrastScheme
               : (oledBlack ? oledBlackScheme : standardScheme),
           appBarTheme: baseTheme.appBarTheme.copyWith(
-            backgroundColor: oledBlack
-                ? Colors.black
-                : baseTheme.appBarTheme.backgroundColor,
+            backgroundColor: oledBlack ? Colors.black : presetSurface,
             surfaceTintColor: Colors.transparent,
           ),
           cardTheme: baseTheme.cardTheme.copyWith(
             color: oledBlack
                 ? Colors.black
-                : Color(0xFF171A22).withValues(
-                    alpha: 0.72 + (appearance.glassIntensity * 0.25)),
+                : presetSurface.withValues(
+                    alpha: 0.78 + (appearance.glassIntensity * 0.20)),
             surfaceTintColor: Colors.transparent,
           ),
           dialogTheme: baseTheme.dialogTheme.copyWith(
@@ -725,15 +751,31 @@ class _AppPageSurface extends StatelessWidget {
             surfaceTintColor: Colors.transparent,
           ),
           inputDecorationTheme: baseTheme.inputDecorationTheme.copyWith(
-            fillColor: oledBlack
-                ? const Color(0xFF030303)
-                : baseTheme.inputDecorationTheme.fillColor,
+            fillColor: oledBlack ? const Color(0xFF030303) : presetInputSurface,
           ),
           navigationBarTheme: baseTheme.navigationBarTheme.copyWith(
-            backgroundColor: oledBlack
-                ? Colors.black
-                : baseTheme.navigationBarTheme.backgroundColor,
+            backgroundColor: oledBlack ? Colors.black : presetSurface,
+            indicatorColor:
+                Color(appearance.accentColor).withValues(alpha: .22),
             surfaceTintColor: Colors.transparent,
+          ),
+          chipTheme: baseTheme.chipTheme.copyWith(
+            backgroundColor: presetSurface,
+            selectedColor: Color(appearance.accentColor).withValues(alpha: .24),
+            side: BorderSide(
+              color: baseTheme.colorScheme.onSurface.withValues(alpha: .10),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: Color(appearance.accentColor),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(
+                  appearance.themePreset == 'YouTube Inspired' ? 12 : 16,
+                ),
+              ),
+            ),
           ),
           textTheme: (accessibility.highContrast
                   ? baseTheme.textTheme.apply(
@@ -965,6 +1007,9 @@ class _PageCustomizationScreenState extends State<_PageCustomizationScreen> {
                   DropdownButtonFormField<String>(
                     initialValue: const [
                       'Cinematic Dark',
+                      'Netflix Inspired',
+                      'Prime Video Inspired',
+                      'YouTube Inspired',
                       'Glass Cinema',
                       'Midnight Blue',
                       'Retro Video Store',
@@ -977,6 +1022,9 @@ class _PageCustomizationScreenState extends State<_PageCustomizationScreen> {
                         const InputDecoration(labelText: 'Theme preset'),
                     items: const [
                       'Cinematic Dark',
+                      'Netflix Inspired',
+                      'Prime Video Inspired',
+                      'YouTube Inspired',
                       'Glass Cinema',
                       'Midnight Blue',
                       'Retro Video Store',
@@ -989,6 +1037,9 @@ class _PageCustomizationScreenState extends State<_PageCustomizationScreen> {
                       if (v == null) return;
                       const accents = {
                         'Cinematic Dark': 0xFFE53935,
+                        'Netflix Inspired': 0xFFE50914,
+                        'Prime Video Inspired': 0xFF36A9E8,
+                        'YouTube Inspired': 0xFFFF0033,
                         'Glass Cinema': 0xFF80CBC4,
                         'Midnight Blue': 0xFF448AFF,
                         'Retro Video Store': 0xFFFFB300,
@@ -997,6 +1048,9 @@ class _PageCustomizationScreenState extends State<_PageCustomizationScreen> {
                       };
                       const backgrounds = {
                         'Cinematic Dark': 0xFF090909,
+                        'Netflix Inspired': 0xFF080808,
+                        'Prime Video Inspired': 0xFF061B31,
+                        'YouTube Inspired': 0xFF0F0F0F,
                         'Glass Cinema': 0xFF101820,
                         'Midnight Blue': 0xFF071426,
                         'Retro Video Store': 0xFF17100B,
@@ -1453,7 +1507,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   onServerSaved: () => _appPageState.setPage('profiles',
                       selectedPrimaryIndex: 0, customizing: false),
                 )
-              : ProfileSelectionScreen(
+              : CinematicProfileSelectionScreen(
                   onProfileSelected: (profileContext) =>
                       _enterMainHomeFrom(profileContext),
                   onOpened: () => _appPageState.setPage('profiles',
@@ -1702,7 +1756,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => ProfileSelectionScreen(
+          builder: (_) => CinematicProfileSelectionScreen(
             onProfileSelected: (profileContext) =>
                 _enterMainHomeFrom(profileContext),
             onOpened: () => _appPageState.setPage('profiles',
@@ -2608,11 +2662,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
     });
 
     final profile = AppController.instance.currentProfile;
-    final activeMode = parseInterfaceExperienceMode(
-      InterfaceExperienceRepository.instance.notifier.value?.activeExperience,
-    );
-    final shouldSaveClassicHome =
-        widget.firstSetup || activeMode == InterfaceExperienceMode.classic;
+    const shouldSaveClassicHome = true;
     await AppSectionCustomizationStore.save(profile, _artworkSectionDraft);
     if (selectedPage == CustomizationPage.home && shouldSaveClassicHome) {
       draft.heroItemCount = _homeHeroSettings.itemCount;
@@ -2660,11 +2710,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
     }
 
     if (widget.lockedPage == CustomizationPage.home) {
-      // Non-Classic Home screens are edited in Interface Experience Studio.
-      // Never apply the Classic Home draft while another experience is active.
-      if (activeMode == InterfaceExperienceMode.classic) {
-        HomeCustomizationStore.apply(draft, profile);
-      }
+      HomeCustomizationStore.apply(draft, profile);
     } else if (widget.lockedPage == CustomizationPage.details) {
       DetailsCustomizationStore.apply(profile, detailsDraft);
     } else if (widget.lockedPage == CustomizationPage.music) {
@@ -2913,69 +2959,37 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
 
   /// Performs `_headerCard` for this feature. Update this documentation when its contract changes.
   Widget _activeInterfaceCustomizationCard() {
-    final experience = InterfaceExperienceRepository.instance.notifier.value;
-    final mode = parseInterfaceExperienceMode(experience?.activeExperience);
-    final IconData icon;
-    final String detail;
-    switch (mode) {
-      case InterfaceExperienceMode.classic:
-        icon = Icons.dashboard_customize_rounded;
-        detail =
-            'Customize your classic home layout, navigation, rows and artwork behavior.';
-        break;
-      case InterfaceExperienceMode.blockbuster:
-        icon = Icons.storefront_rounded;
-        detail =
-            'Customize the store floor, walking style, shelves, wall posters, hanging aisle banners, case animations and collection gallery.';
-        break;
-      case InterfaceExperienceMode.redbox:
-        icon = Icons.dns_rounded;
-        detail =
-            'Customize kiosk tile density, poster wall, remote focus, screensaver and touch-friendly browsing.';
-        break;
-      case InterfaceExperienceMode.theater:
-        icon = Icons.theaters_rounded;
-        detail =
-            'Customize the private theater room experience, ambience and pre-show presentation. Room names and playback status are managed in Theater Rooms.';
-        break;
-    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 34),
+            const Icon(Icons.dashboard_customize_rounded, size: 34),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Active interface · ${mode.label}',
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w900)),
+                  const Text(
+                    'Classic interface',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                  ),
                   const SizedBox(height: 5),
-                  Text(detail,
-                      style: const TextStyle(
+                  const Text(
+                      'Customize your Classic home layout, navigation, rows, artwork and appearance.',
+                      style: TextStyle(
                           color: Colors.white60, fontSize: 12, height: 1.35)),
                   const SizedBox(height: 10),
                   FilledButton.tonalIcon(
                     onPressed: () async {
                       await Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => const InterfaceExperienceStudioScreen(),
+                        builder: (_) => const ClassicAppearanceScreen(),
                       ));
                       if (mounted) setState(() {});
                     },
                     icon: const Icon(Icons.tune_rounded),
-                    label: Text(switch (mode) {
-                      InterfaceExperienceMode.classic =>
-                        'Customize Classic Home',
-                      InterfaceExperienceMode.blockbuster =>
-                        'Customize Virtual Store Home',
-                      InterfaceExperienceMode.redbox => 'Customize Kiosk Home',
-                      InterfaceExperienceMode.theater =>
-                        'Customize Theater Home',
-                    }),
+                    label: const Text('Classic Appearance'),
                   ),
                 ],
               ),
@@ -3021,18 +3035,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
             isHome
                 ? (widget.firstSetup
                     ? 'How do you want your main screen to look?'
-                    : switch (parseInterfaceExperienceMode(
-                        InterfaceExperienceRepository
-                            .instance.notifier.value?.activeExperience)) {
-                        InterfaceExperienceMode.classic =>
-                          'Build your Classic Home your way.',
-                        InterfaceExperienceMode.blockbuster =>
-                          'Customize your Virtual Store Home.',
-                        InterfaceExperienceMode.redbox =>
-                          'Customize your Kiosk Home.',
-                        InterfaceExperienceMode.theater =>
-                          'Customize your Theater Home.',
-                      })
+                    : 'Build your Classic Home your way.')
                 : isMusic
                     ? 'Build your Music page your way.'
                     : 'Build your Details page your way.',
@@ -3045,18 +3048,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
           const SizedBox(height: 8),
           Text(
             isHome
-                ? switch (parseInterfaceExperienceMode(
-                    InterfaceExperienceRepository
-                        .instance.notifier.value?.activeExperience)) {
-                    InterfaceExperienceMode.classic =>
-                      'Choose what appears, change the presentation, and drag Classic Home sections into the order you want.',
-                    InterfaceExperienceMode.blockbuster =>
-                      'Configure store entrances, floor layout, shelves, posters, navigation and store-specific previews. These settings are saved separately from Classic Home.',
-                    InterfaceExperienceMode.redbox =>
-                      'Configure kiosk categories, poster grids, focus navigation, screensaver and kiosk presentation. These settings are saved separately from Classic Home.',
-                    InterfaceExperienceMode.theater =>
-                      'Configure theater rooms, ambience, pre-show presentation and theater navigation. These settings are saved separately from Classic Home.',
-                  }
+                ? 'Choose what appears, change the presentation, and drag Classic Home sections into the order you want.'
                 : isMusic
                     ? 'Choose discovery sections, the persistent player, Spotify-inspired mixes, and the order of your Music page.'
                     : 'Choose which Details sections appear, control metadata and poster presentation, and drag sections into the order you want.',
@@ -3391,7 +3383,8 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
         Text('Backdrop dimming: ${(detailsDraft.backdropDim * 100).round()}%'),
         Slider(
           value: detailsDraft.backdropDim.clamp(0.0, 1.0),
-          onChanged: (value) => setState(() => detailsDraft.backdropDim = value),
+          onChanged: (value) =>
+              setState(() => detailsDraft.backdropDim = value),
         ),
         Text('Backdrop blur: ${detailsDraft.backdropBlur.toStringAsFixed(0)}'),
         Slider(
@@ -3399,7 +3392,8 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
           max: 24,
           divisions: 12,
           value: detailsDraft.backdropBlur.clamp(0.0, 24.0),
-          onChanged: (value) => setState(() => detailsDraft.backdropBlur = value),
+          onChanged: (value) =>
+              setState(() => detailsDraft.backdropBlur = value),
         ),
         const SizedBox(height: 12),
         _dropdown(
@@ -4397,51 +4391,130 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(detailsDraft.layoutPreset.toUpperCase(),
-                  style: TextStyle(color: accent, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+                  style: TextStyle(
+                      color: accent,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2)),
               const SizedBox(height: 18),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (detailsDraft.showInformation)
-                  const SizedBox(width: 72, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('DIRECTED BY', style: TextStyle(color: Colors.white54, fontSize: 8)),
-                    SizedBox(height: 5),
-                    Text('Director name', style: TextStyle(fontSize: 9)),
-                    SizedBox(height: 18),
-                    Text('RUNTIME', style: TextStyle(color: Colors.white54, fontSize: 8)),
-                    Text('1h 45m', style: TextStyle(fontSize: 10)),
-                  ])),
+                  const SizedBox(
+                      width: 72,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('DIRECTED BY',
+                                style: TextStyle(
+                                    color: Colors.white54, fontSize: 8)),
+                            SizedBox(height: 5),
+                            Text('Director name',
+                                style: TextStyle(fontSize: 9)),
+                            SizedBox(height: 18),
+                            Text('RUNTIME',
+                                style: TextStyle(
+                                    color: Colors.white54, fontSize: 8)),
+                            Text('1h 45m', style: TextStyle(fontSize: 10)),
+                          ])),
                 const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (detailsDraft.showTitle)
-                    const Text('Featured title', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900)),
-                  if (detailsDraft.showMetadata) ...[
-                    const SizedBox(height: 5),
-                    Wrap(spacing: 6, runSpacing: 5, children: [
-                      for (final value in ['★ 8.2', '92%', '2026', 'PG-13', '4K', 'DOLBY'])
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(4)), child: Text(value, style: const TextStyle(fontSize: 8))),
-                    ]),
-                  ],
-                  if (detailsDraft.showDescription) ...[
-                    const SizedBox(height: 12),
-                    const Text('A short synopsis is centered beside the director and runtime details.', style: TextStyle(color: Colors.white70, fontSize: 10, height: 1.4)),
-                  ],
-                ])),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      if (detailsDraft.showTitle)
+                        const Text('Featured title',
+                            style: TextStyle(
+                                fontSize: 23, fontWeight: FontWeight.w900)),
+                      if (detailsDraft.showMetadata) ...[
+                        const SizedBox(height: 5),
+                        Wrap(spacing: 6, runSpacing: 5, children: [
+                          for (final value in [
+                            '★ 8.2',
+                            '92%',
+                            '2026',
+                            'PG-13',
+                            '4K',
+                            'DOLBY'
+                          ])
+                            Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 3),
+                                decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: .12),
+                                    borderRadius: BorderRadius.circular(4)),
+                                child: Text(value,
+                                    style: const TextStyle(fontSize: 8))),
+                        ]),
+                      ],
+                      if (detailsDraft.showDescription) ...[
+                        const SizedBox(height: 12),
+                        const Text(
+                            'A short synopsis is centered beside the director and runtime details.',
+                            style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10,
+                                height: 1.4)),
+                      ],
+                    ])),
               ]),
               const SizedBox(height: 14),
               Wrap(spacing: 6, runSpacing: 6, children: [
-                for (final action in ['▶ PLAY', '+ QUEUE', 'TRAILERS', '✓ WATCHED', '♥ FAVORITE'])
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7), decoration: BoxDecoration(color: accent.withValues(alpha: .20), borderRadius: BorderRadius.circular(7), border: Border.all(color: accent.withValues(alpha: .35))), child: Text(action, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w800))),
+                for (final action in [
+                  '▶ PLAY',
+                  '+ QUEUE',
+                  'TRAILERS',
+                  '✓ WATCHED',
+                  '♥ FAVORITE'
+                ])
+                  Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 7),
+                      decoration: BoxDecoration(
+                          color: accent.withValues(alpha: .20),
+                          borderRadius: BorderRadius.circular(7),
+                          border:
+                              Border.all(color: accent.withValues(alpha: .35))),
+                      child: Text(action,
+                          style: const TextStyle(
+                              fontSize: 8, fontWeight: FontWeight.w800))),
               ]),
               if (detailsDraft.sectionOrder.contains('Cast & Crew')) ...[
                 const SizedBox(height: 20),
-                const Text('CAST & CREW', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                const Text('CAST & CREW',
+                    style:
+                        TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
-                Row(children: List.generate(4, (index) => Container(margin: const EdgeInsets.only(right: 8), width: 44, height: 55, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(7)), child: const Icon(Icons.person_outline, color: Colors.white38, size: 20)))),
+                Row(
+                    children: List.generate(
+                        4,
+                        (index) => Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            width: 44,
+                            height: 55,
+                            decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .12),
+                                borderRadius: BorderRadius.circular(7)),
+                            child: const Icon(Icons.person_outline,
+                                color: Colors.white38, size: 20)))),
               ],
               if (detailsDraft.showRecommendations) ...[
                 const SizedBox(height: 18),
-                const Text('RECOMMENDATIONS', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                const Text('RECOMMENDATIONS',
+                    style:
+                        TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
-                Row(children: List.generate(4, (index) => Expanded(child: Container(height: 64, margin: const EdgeInsets.only(right: 6), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(6)), child: const Icon(Icons.movie_outlined, color: Colors.white38))))),
+                Row(
+                    children: List.generate(
+                        4,
+                        (index) => Expanded(
+                            child: Container(
+                                height: 64,
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: .10),
+                                    borderRadius: BorderRadius.circular(6)),
+                                child: const Icon(Icons.movie_outlined,
+                                    color: Colors.white38))))),
               ],
             ],
           ),
@@ -5000,12 +5073,6 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
   Widget build(BuildContext context) {
     final isHome = selectedPage == CustomizationPage.home;
     final isMusic = selectedPage == CustomizationPage.music;
-    final activeInterfaceMode = parseInterfaceExperienceMode(
-      InterfaceExperienceRepository.instance.notifier.value?.activeExperience,
-    );
-    final useClassicHomeCustomizer =
-        !isHome || activeInterfaceMode == InterfaceExperienceMode.classic;
-
     return Scaffold(
       backgroundColor: const Color(0xFF070707),
       appBar: AppBar(
@@ -5019,13 +5086,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
                       ? 'Customize Details'
                       : 'Customize Music')
               : 'Customize ${switch (selectedPage) {
-                  CustomizationPage.home => switch (activeInterfaceMode) {
-                      InterfaceExperienceMode.classic => 'Home',
-                      InterfaceExperienceMode.blockbuster =>
-                        'Virtual Store Home',
-                      InterfaceExperienceMode.redbox => 'Kiosk Home',
-                      InterfaceExperienceMode.theater => 'Theater Home',
-                    },
+                  CustomizationPage.home => 'Home',
                   CustomizationPage.details => 'Details',
                   CustomizationPage.music => 'Music',
                 }}',
@@ -5037,7 +5098,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
                 TextButton(
                   onPressed: _save,
                   child: UniversalText(
-                    isHome && !useClassicHomeCustomizer ? 'DONE' : 'SAVE',
+                    'SAVE',
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -5056,11 +5117,12 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
               _activeInterfaceCustomizationCard(),
               const SizedBox(height: 12),
               InterfaceAppearanceStudioPanel(
-                initialMode: activeInterfaceMode.name,
+                initialMode: 'classic',
                 scrollable: false,
+                lockTargetToInitialMode: true,
               ),
             ],
-            if (useClassicHomeCustomizer) ...[
+            if (isHome) ...[
               const SizedBox(height: 12),
               ArtworkDisplayModePicker(
                 value: _artworkSectionDraft.artworkDisplayMode,
@@ -5070,40 +5132,13 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
               ),
               const SizedBox(height: 12),
             ],
-            if (isHome && !useClassicHomeCustomizer)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Customize ${switch (activeInterfaceMode) {
-                          InterfaceExperienceMode.classic => 'Classic Home',
-                          InterfaceExperienceMode.blockbuster =>
-                            'Virtual Store Home',
-                          InterfaceExperienceMode.redbox => 'Kiosk Home',
-                          InterfaceExperienceMode.theater => 'Theater Home',
-                        }}',
-                        style: TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${activeInterfaceMode.label} uses its own layout, colors, navigation and preview. Classic home controls are kept separate and are not applied to this experience.',
-                        style:
-                            const TextStyle(color: Colors.white60, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else if (isHome)
+            if (isHome)
               _buildHomePage()
             else if (isMusic)
               _buildMusicPage()
             else
               _buildDetailsPage(),
-            if (useClassicHomeCustomizer) _customizationPreview(),
+            _customizationPreview(),
             const SizedBox(height: 26),
             SizedBox(
               height: 54,
@@ -5119,9 +5154,7 @@ class _CustomizeHomeScreenState extends State<CustomizeHomeScreen> {
                               : selectedPage == CustomizationPage.details
                                   ? 'CONTINUE TO MUSIC'
                                   : 'CONTINUE TO ACCOUNT INVITE')
-                          : (isHome && !useClassicHomeCustomizer
-                              ? 'DONE'
-                              : 'SAVE CHANGES'),
+                          : 'SAVE CHANGES',
                 ),
               ),
             ),
@@ -5190,15 +5223,24 @@ class _GlobalPrimaryNavigationBar extends StatelessWidget {
 
   void _select(BuildContext context, int index) {
     if (index == 1) {
-      _showGlobalMore();
+      final navigator = _appNavigatorKey.currentState;
+      if (navigator == null) return;
+      navigator.push<void>(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/app/firefly'),
+        builder: (_) => const SongIdentificationScreen(),
+      ));
       return;
     }
     if (index == 2) {
+      _showGlobalMore();
+      return;
+    }
+    if (index == 3) {
       final navigator = _appNavigatorKey.currentState;
       if (navigator == null) return;
       navigator.push<void>(MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/app/profiles'),
-        builder: (_) => ProfileSelectionScreen(
+        builder: (_) => CinematicProfileSelectionScreen(
           onOpened: () => _appPageState.setPage('profiles',
               selectedPrimaryIndex: 0, customizing: false),
           onProfileSelected: _enterMainHomeFrom,
@@ -5248,76 +5290,98 @@ class _GlobalPrimaryNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation:
-          Listenable.merge(<Listenable>[_appPageState, AppController.instance]),
+      animation: Listenable.merge(<Listenable>[
+        _appPageState,
+        AppController.instance,
+        ClassicThemeController.instance,
+      ]),
       builder: (context, _) {
         const selectedIndex = 0;
         final profile = AppController.instance.currentProfile;
-        final activeIconMode = InterfaceExperienceRepository
-                .instance.notifier.value?.activeExperience ??
-            'classic';
+        const activeIconMode = 'classic';
         final rawProfileName = profile?.name.trim() ?? '';
         final profileLabel =
             rawProfileName.isEmpty ? 'Profile' : rawProfileName;
         final profileAvatar = profile == null
             ? const Icon(Icons.person_outline_rounded)
             : _MainProfileAvatar(profile: profile, size: 30);
+        final classicTheme = ClassicThemeController.instance.theme;
         if (vertical) {
-          return Material(
-            color: const Color(0xF20B0B0B),
-            child: NavigationRail(
-              backgroundColor: const Color(0xF20B0B0B),
-              selectedIndex: selectedIndex,
-              labelType: NavigationRailLabelType.all,
-              destinations: <NavigationRailDestination>[
-                NavigationRailDestination(
-                    icon: InterfacePackIcon(
-                        semantic: 'home', mode: activeIconMode),
-                    selectedIcon: InterfacePackIcon(
-                        semantic: 'home', mode: activeIconMode, selected: true),
-                    label: const Text('Home')),
-                NavigationRailDestination(
-                    icon: InterfacePackIcon(
-                        semantic: 'more', mode: activeIconMode),
-                    selectedIcon: InterfacePackIcon(
-                        semantic: 'more', mode: activeIconMode, selected: true),
-                    label: const Text('More')),
-                NavigationRailDestination(
-                    icon: InterfacePackIcon(
-                        semantic: 'profile', mode: activeIconMode),
-                    selectedIcon: profileAvatar,
-                    label: Text(profileLabel)),
-              ],
-              onDestinationSelected: (index) => _select(context, index),
+          return Theme(
+            data: classicTheme,
+            child: Material(
+              color: classicTheme.colorScheme.surface,
+              child: NavigationRail(
+                backgroundColor: classicTheme.colorScheme.surface,
+                selectedIndex: selectedIndex,
+                labelType: NavigationRailLabelType.all,
+                destinations: <NavigationRailDestination>[
+                  NavigationRailDestination(
+                      icon: InterfacePackIcon(
+                          semantic: 'home', mode: activeIconMode),
+                      selectedIcon: InterfacePackIcon(
+                          semantic: 'home',
+                          mode: activeIconMode,
+                          selected: true),
+                      label: const Text('Home')),
+                  const NavigationRailDestination(
+                      icon: Icon(Icons.radar_rounded),
+                      selectedIcon: Icon(Icons.radar_rounded),
+                      label: Text('Firefly')),
+                  NavigationRailDestination(
+                      icon: InterfacePackIcon(
+                          semantic: 'more', mode: activeIconMode),
+                      selectedIcon: InterfacePackIcon(
+                          semantic: 'more',
+                          mode: activeIconMode,
+                          selected: true),
+                      label: const Text('More')),
+                  NavigationRailDestination(
+                      icon: InterfacePackIcon(
+                          semantic: 'profile', mode: activeIconMode),
+                      selectedIcon: profileAvatar,
+                      label: Text(profileLabel)),
+                ],
+                onDestinationSelected: (index) => _select(context, index),
+              ),
             ),
           );
         }
-        return NavigationBar(
-          height: 84,
-          selectedIndex: selectedIndex,
-          destinations: <NavigationDestination>[
-            NavigationDestination(
-              icon: InterfacePackIcon(semantic: 'home', mode: activeIconMode),
-              selectedIcon: InterfacePackIcon(
-                  semantic: 'home', mode: activeIconMode, selected: true),
-              label: 'Home',
-              tooltip: '',
-            ),
-            NavigationDestination(
-              icon: InterfacePackIcon(semantic: 'more', mode: activeIconMode),
-              selectedIcon: InterfacePackIcon(
-                  semantic: 'more', mode: activeIconMode, selected: true),
-              label: 'More',
-              tooltip: '',
-            ),
-            NavigationDestination(
-              icon: profileAvatar,
-              selectedIcon: profileAvatar,
-              label: profileLabel,
-              tooltip: '',
-            ),
-          ],
-          onDestinationSelected: (index) => _select(context, index),
+        return Theme(
+          data: classicTheme,
+          child: NavigationBar(
+            height: 84,
+            selectedIndex: selectedIndex,
+            destinations: <NavigationDestination>[
+              NavigationDestination(
+                icon: InterfacePackIcon(semantic: 'home', mode: activeIconMode),
+                selectedIcon: InterfacePackIcon(
+                    semantic: 'home', mode: activeIconMode, selected: true),
+                label: 'Home',
+                tooltip: '',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.radar_rounded),
+                selectedIcon: Icon(Icons.radar_rounded, color: Colors.amber),
+                label: 'Firefly',
+                tooltip: '',
+              ),
+              NavigationDestination(
+                icon: InterfacePackIcon(semantic: 'more', mode: activeIconMode),
+                selectedIcon: InterfacePackIcon(
+                    semantic: 'more', mode: activeIconMode, selected: true),
+                label: 'More',
+                tooltip: '',
+              ),
+              NavigationDestination(
+                icon: profileAvatar,
+                selectedIcon: profileAvatar,
+                label: profileLabel,
+                tooltip: '',
+              ),
+            ],
+            onDestinationSelected: (index) => _select(context, index),
+          ),
         );
       },
     );
@@ -5347,10 +5411,25 @@ void _showGlobalMore() {
         Navigator.of(sheetContext).pop();
         push(const AccountSettingsScreen(), routeName: '/app/page/settings');
       },
-      onInterfaceExperience: () {
+      onClassicAppearance: () {
         Navigator.of(sheetContext).pop();
-        push(const InterfaceExperienceStudioScreen(),
-            routeName: '/app/page/interface-experience');
+        push(const ClassicAppearanceScreen(),
+            routeName: '/app/page/classic-appearance');
+      },
+      onPlaybackCenter: () {
+        Navigator.of(sheetContext).pop();
+        push(const UniversalPlaybackCenterScreen(),
+            routeName: '/app/page/playback-center');
+      },
+      onMediaIntelligence: () {
+        Navigator.of(sheetContext).pop();
+        push(const MediaHealthScreen(),
+            routeName: '/app/page/media-intelligence');
+      },
+      onOwnershipManager: () {
+        Navigator.of(sheetContext).pop();
+        push(const OwnershipEditionManagerScreen(),
+            routeName: '/app/page/ownership-editions');
       },
       onPowerPerformance: () {
         Navigator.of(sheetContext).pop();
@@ -5456,18 +5535,6 @@ void _showGlobalMore() {
         push(const SecurityBotCenterScreen(),
             routeName: '/app/page/security-bots');
       },
-      onVirtualStore: () {
-        Navigator.of(sheetContext).pop();
-        push(const VirtualStoreScreen(), routeName: '/app/page/virtual-store');
-      },
-      onKiosk: () {
-        Navigator.of(sheetContext).pop();
-        push(const KioskHomeScreen(), routeName: '/app/page/kiosk');
-      },
-      onTheater: () {
-        Navigator.of(sheetContext).pop();
-        push(const TheaterHomeScreen(), routeName: '/app/page/theater');
-      },
       onCollections: () {
         Navigator.of(sheetContext).pop();
         push(const CollectionsScreen(), routeName: '/app/page/collections');
@@ -5492,18 +5559,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Widget _pageFor(PrimaryDestination destination) {
     switch (destination) {
       case PrimaryDestination.home:
-        final experienceConfig =
-            InterfaceExperienceRepository.instance.notifier.value;
-        final experienceMode = parseInterfaceExperienceMode(
-          experienceConfig?.activeExperience,
-        );
-        if (experienceConfig != null &&
-            experienceMode != InterfaceExperienceMode.classic) {
-          return ExperiencePreviewScreen(
-            mode: experienceMode,
-            config: experienceConfig,
-          );
-        }
         return HomeScreen(
           showAppBar: false,
           onRefresh: () => setState(() {}),
@@ -5692,12 +5747,12 @@ class _AppShellHeaderState extends State<AppShellHeader> {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 760;
-    final activeMode = InterfaceExperienceRepository
-            .instance.notifier.value?.activeExperience ??
-        'classic';
+    const activeMode = 'classic';
     final appearance = InterfaceAppearanceStore.forMode(activeMode);
     final isGlass = appearance.skinPreset.toLowerCase().contains('glass') ||
         appearance.skinPreset.toLowerCase().contains('crystal');
+    final theme = Theme.of(context);
+    final foreground = theme.colorScheme.onSurface;
 
     return ClipRect(
       child: BackdropFilter(
@@ -5711,7 +5766,10 @@ class _AppShellHeaderState extends State<AppShellHeader> {
           padding:
               EdgeInsets.fromLTRB(compact ? 12 : 20, 10, compact ? 12 : 20, 10),
           decoration: BoxDecoration(
-            color: Color(appearance.backgroundColor).withValues(
+            color: (theme.brightness == Brightness.light
+                    ? theme.colorScheme.surface
+                    : Color(appearance.backgroundColor))
+                .withValues(
               alpha: isGlass
                   ? (appearance.cardOpacity * (1 - appearance.transparency))
                       .clamp(.1, .92)
@@ -5720,7 +5778,7 @@ class _AppShellHeaderState extends State<AppShellHeader> {
             ),
             border: Border(
               bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: isGlass ? .18 : .07)),
+                  color: foreground.withValues(alpha: isGlass ? .18 : .07)),
             ),
           ),
           child: Row(
@@ -5748,17 +5806,17 @@ class _AppShellHeaderState extends State<AppShellHeader> {
                         height: 48,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .055),
+                          color: foreground.withValues(alpha: .055),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: .12),
+                            color: foreground.withValues(alpha: .12),
                           ),
                         ),
                         child: Row(
                           children: [
                             Icon(
                               Icons.search_rounded,
-                              color: Colors.white.withValues(alpha: .72),
+                              color: foreground.withValues(alpha: .72),
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -5769,7 +5827,7 @@ class _AppShellHeaderState extends State<AppShellHeader> {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: .65),
+                                  color: foreground.withValues(alpha: .65),
                                   fontSize: 14,
                                 ),
                               ),
@@ -5778,7 +5836,7 @@ class _AppShellHeaderState extends State<AppShellHeader> {
                             Icon(
                               Icons.arrow_forward_rounded,
                               size: 19,
-                              color: Colors.white.withValues(alpha: .55),
+                              color: foreground.withValues(alpha: .55),
                             ),
                           ],
                         ),
@@ -5801,15 +5859,27 @@ class _AppShellHeaderState extends State<AppShellHeader> {
                   icon: const Icon(Icons.shuffle_rounded),
                 ),
               IconButton(
-                tooltip: 'Switch interface experience',
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    settings: const RouteSettings(
-                        name: '/app/page/interface-experience'),
-                    builder: (_) => const InterfaceExperienceStudioScreen(),
-                  ),
-                ),
-                icon: const Icon(Icons.dashboard_customize_rounded),
+                tooltip: theme.brightness == Brightness.light
+                    ? 'Switch to dark mode'
+                    : 'Switch to light mode',
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  try {
+                    await ClassicThemeController.instance.toggle(
+                      profileId: AppController.instance.currentProfile?.id,
+                    );
+                  } catch (error) {
+                    if (!mounted) return;
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Could not change appearance: $error'),
+                      ),
+                    );
+                  }
+                },
+                icon: Icon(theme.brightness == Brightness.light
+                    ? Icons.dark_mode_outlined
+                    : Icons.light_mode_outlined),
               ),
               PageCustomizeButton(pageId: widget.pageId),
             ],
@@ -5831,7 +5901,10 @@ class _MoreChoice {
 
 class _MoreActionsSheet extends StatelessWidget {
   final VoidCallback onSettings;
-  final VoidCallback onInterfaceExperience;
+  final VoidCallback onClassicAppearance;
+  final VoidCallback onPlaybackCenter;
+  final VoidCallback onMediaIntelligence;
+  final VoidCallback onOwnershipManager;
   final VoidCallback onPowerPerformance;
   final VoidCallback onStreamingExperience;
   final VoidCallback onPerfectStreaming;
@@ -5853,15 +5926,15 @@ class _MoreActionsSheet extends StatelessWidget {
   final VoidCallback onInnovationHub;
   final VoidCallback onInterruptionMode;
   final VoidCallback onSecurityBots;
-  final VoidCallback onVirtualStore;
-  final VoidCallback onKiosk;
-  final VoidCallback onTheater;
   final VoidCallback onCollections;
   final VoidCallback onMediaExperience;
 
   const _MoreActionsSheet({
     required this.onSettings,
-    required this.onInterfaceExperience,
+    required this.onClassicAppearance,
+    required this.onPlaybackCenter,
+    required this.onMediaIntelligence,
+    required this.onOwnershipManager,
     required this.onPowerPerformance,
     required this.onStreamingExperience,
     required this.onPerfectStreaming,
@@ -5883,9 +5956,6 @@ class _MoreActionsSheet extends StatelessWidget {
     required this.onInnovationHub,
     required this.onInterruptionMode,
     required this.onSecurityBots,
-    required this.onVirtualStore,
-    required this.onKiosk,
-    required this.onTheater,
     required this.onCollections,
     required this.onMediaExperience,
   });
@@ -5906,21 +5976,9 @@ class _MoreActionsSheet extends StatelessWidget {
           _combinedCard(
             context,
             Icons.local_movies_rounded,
-            'Owned Media Experiences',
-            'Browse, organize and play media already in your collection',
+            'Media Library Tools',
+            'Browse and organize media in your collection',
             [
-              _MoreChoice('Virtual Store', 'Explore your owned media catalog',
-                  Icons.storefront_outlined, onVirtualStore),
-              _MoreChoice(
-                  'Virtual Kiosk',
-                  'Self-service browsing for your library',
-                  Icons.point_of_sale_outlined,
-                  onKiosk),
-              _MoreChoice(
-                  'Private Theater',
-                  'Manage rooms and current playback',
-                  Icons.theaters_outlined,
-                  onTheater),
               _MoreChoice(
                   'Disc & Box Set Collections',
                   'Browse multi-disc editions and TV-special sets',
@@ -5945,6 +6003,32 @@ class _MoreActionsSheet extends StatelessWidget {
                   Icons.dns_rounded, onHomeServer),
             ],
           ),
+          _combinedCard(
+            context,
+            Icons.hub_rounded,
+            'Entertainment OS',
+            'Playback, library intelligence, and ownership tools',
+            [
+              _MoreChoice(
+                'Universal Playback Center',
+                'Resume, queue, device pairing, and playback preferences',
+                Icons.play_circle_outline_rounded,
+                onPlaybackCenter,
+              ),
+              _MoreChoice(
+                'Media Intelligence Center',
+                'Review library health and suggested fixes',
+                Icons.health_and_safety_outlined,
+                onMediaIntelligence,
+              ),
+              _MoreChoice(
+                'Ownership & Editions',
+                'Track owned formats, editions, wishlist, and reference records',
+                Icons.library_books_outlined,
+                onOwnershipManager,
+              ),
+            ],
+          ),
           _moreCard(Icons.album_rounded, 'Import / Rip',
               'Import media and run the ARM disc-import workflow', onImport),
           _moreCard(
@@ -5953,10 +6037,10 @@ class _MoreActionsSheet extends StatelessWidget {
               'Account, subscription, device, playback and support settings',
               onSettings),
           _moreCard(
-              Icons.dashboard_customize_rounded,
-              'Interface Experience',
-              'Switch and customize Classic, Virtual Store, Redbox and Theater',
-              onInterfaceExperience),
+              Icons.palette_outlined,
+              'Classic Appearance',
+              'Customize the Classic interface skin and presets',
+              onClassicAppearance),
           _moreCard(
               Icons.energy_savings_leaf_rounded,
               'Power & Performance',
@@ -5996,6 +6080,17 @@ class _MoreActionsSheet extends StatelessWidget {
               'Identify Movie or Show',
               'Find a title from remembered dialogue, a scene, or a description',
               onDialogueSearch),
+          _moreCard(Icons.radar_rounded, 'Firefly',
+              'Identify songs, movies and TV shows from nearby audio or the camera',
+              () {
+            Navigator.of(context).pop();
+            _appNavigatorKey.currentState?.push<void>(
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: '/app/firefly'),
+                builder: (_) => const SongIdentificationScreen(),
+              ),
+            );
+          }),
           _moreCard(
               Icons.how_to_vote_rounded,
               'Account Recommendations',
@@ -6226,6 +6321,10 @@ class _HomeScreenState extends State<HomeScreen>
     // Keep Home previewable before a home-server scan completes; Smart Search
     // can immediately find the explicitly labeled, non-playable demo entries.
     AppController.instance.ensureDemoPreviewMedia(notify: false);
+    // Add the curated Marvel timeline to the same local-only preview catalog
+    // used by the existing cinematic examples. These records are tagged
+    // demo-preview and never count as owned or playable media.
+    MarvelTimelineCatalog.seedDemoPreviewMedia(AppController.instance);
     // Seed personalized New Albums and library-aware music discovery as soon
     // as the active profile opens Home (rather than waiting for the Music tab).
     unawaited(MusicLibraryStore.instance.initializeForProfile(
@@ -6257,6 +6356,10 @@ class _HomeScreenState extends State<HomeScreen>
     } catch (_) {
       // Local preview media stays available even when the server is offline.
     }
+    // Server replacement refreshes the shared library; re-apply the local
+    // Marvel demo examples afterward so they remain available beside the
+    // existing cinematic seeds without becoming owned server records.
+    MarvelTimelineCatalog.seedDemoPreviewMedia(AppController.instance);
     if (mounted) setState(() {});
   }
 
@@ -6314,7 +6417,23 @@ class _HomeScreenState extends State<HomeScreen>
     final allAccessibleLibrary = controller.library
         .where((media) => media.isAccessibleTo(profile))
         .toList(growable: false);
-    final homeGenreFacets = HomeBrowseGenreCatalog.facets(allAccessibleLibrary);
+    final musicTracks = <MusicTrack>{
+      ...MusicLibraryStore.instance.tracks,
+      ...MusicLibraryStore.instance.catalogTracks.values,
+    };
+    final homeGenreFacets = <HomeBrowseGenreFacet>[
+      ...HomeBrowseGenreCatalog.facets(allAccessibleLibrary),
+      ...HomeBrowseGenreCatalog.musicFacets(
+        musicTracks.map((track) => track.allGenreTags),
+      ),
+    ]..sort((a, b) {
+        final byCount = b.count.compareTo(a.count);
+        return byCount != 0
+            ? byCount
+            : a.genre.label
+                .toLowerCase()
+                .compareTo(b.genre.label.toLowerCase());
+      });
     final activeGenre = homeGenreFacets.any(
       (facet) => facet.genre.id == _activeHomeGenre,
     )
@@ -6570,9 +6689,24 @@ class _HomeScreenState extends State<HomeScreen>
                 HomeGenreFocusBar(
                   facets: homeGenreFacets,
                   selectedGenreId: activeGenre,
-                  onSelected: (genreId) => setState(
-                    () => _activeHomeGenre = genreId,
-                  ),
+                  onSelected: (genreId) {
+                    if (genreId == null) {
+                      setState(() => _activeHomeGenre = null);
+                      return;
+                    }
+                    final genre = HomeBrowseGenreCatalog.byId(genreId);
+                    if (genre == null) return;
+                    setState(() =>
+                        _activeHomeGenre = genre.isMusic ? null : genreId);
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        settings: RouteSettings(
+                          name: '/app/focus-browse/${genre.id}',
+                        ),
+                        builder: (_) => FocusGenreResultsScreen(genre: genre),
+                      ),
+                    );
+                  },
                 ),
                 if (showHero) const SizedBox(height: heroGap),
                 if (showHero)
@@ -7220,7 +7354,10 @@ List<Widget> _buildHomeSectionSlivers(
         ),
       ];
     case 'Collections':
-      return const <Widget>[SliverToBoxAdapter(child: HomeCollectionShelves())];
+      return const <Widget>[
+        SliverToBoxAdapter(child: HomeOwnedMediaCaseShelf()),
+        SliverToBoxAdapter(child: HomeCollectionShelves()),
+      ];
     case 'Because You Watched':
       return <Widget>[
         SliverToBoxAdapter(
@@ -7270,7 +7407,8 @@ List<Widget> _homeGenreShelfSlivers({
     SliverToBoxAdapter(
       child: _PremiumSectionHeader(
         title: title,
-        subtitle: '$subtitle • ${matches.length} ${matches.length == 1 ? 'title' : 'titles'}',
+        subtitle:
+            '$subtitle • ${matches.length} ${matches.length == 1 ? 'title' : 'titles'}',
       ),
     ),
     SliverToBoxAdapter(
@@ -7378,7 +7516,8 @@ String _homeSectionDescription(String section) => switch (section) {
       'Documentaries' => 'Documentary films and series.',
       'Adventure' => 'Adventure movies and shows.',
       'Reality & Competition' => 'Reality, competition and talent formats.',
-      'Music & Concerts' => 'Music documentaries, concert films and performances.',
+      'Music & Concerts' =>
+        'Music documentaries, concert films and performances.',
       'Themed Episodes' =>
         'Holiday-themed movies, shows, and episodes from your accessible library.',
       'You Might Also Like' => 'Suggestions based on your viewing history.',

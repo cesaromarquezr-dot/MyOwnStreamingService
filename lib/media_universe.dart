@@ -17,13 +17,12 @@ import 'media_artwork_auto_resolver.dart';
 import 'energy_saver.dart';
 import 'entertainment_passport.dart';
 import 'media_health_screen.dart';
-import 'screens/virtual_store_screen.dart';
-import 'screens/theater_home_screen.dart';
-import 'screens/kiosk_home_screen.dart';
 import 'screens/group_watch_library_picker_screen.dart';
 import 'smart_search.dart';
 import 'feature_center.dart';
 import 'dialogue_search.dart';
+import 'ownership_edition_manager.dart';
+import 'universal_playback_center.dart';
 
 class MediaUniverseScreen extends StatefulWidget {
   const MediaUniverseScreen({super.key});
@@ -67,9 +66,17 @@ class _MediaUniverseScreenState extends State<MediaUniverseScreen> {
             children: [
               _tile('Surprise Me', Icons.shuffle_rounded,
                   () => _open(context, const SurpriseMeScreen())),
+              _tile(
+                  'Universal Playback Center',
+                  Icons.play_circle_outline_rounded,
+                  () => _open(context, const UniversalPlaybackCenterScreen())),
+              _tile('Ownership & Editions', Icons.library_books_outlined,
+                  () => _open(context, const OwnershipEditionManagerScreen())),
               _tile('Devices & Sessions', Icons.devices_rounded,
                   () => _open(context, const MediaSessionsScreen())),
-              _tile('Library Health & Repair', Icons.health_and_safety_outlined,
+              _tile(
+                  'Media Intelligence Center',
+                  Icons.health_and_safety_outlined,
                   () => _open(context, const MediaHealthScreen())),
               _tile('Entertainment Studio', Icons.auto_awesome_rounded,
                   () => _open(context, const EntertainmentStudioScreen())),
@@ -85,12 +92,6 @@ class _MediaUniverseScreenState extends State<MediaUniverseScreen> {
                   () => _open(context, const DialogueSearchScreen())),
               _tile('Group Watch', Icons.groups_rounded,
                   () => _open(context, const GroupWatchLibraryPickerScreen())),
-              _tile('Virtual Store', Icons.storefront_outlined,
-                  () => _open(context, const VirtualStoreScreen())),
-              _tile('Virtual Kiosk', Icons.local_movies_outlined,
-                  () => _open(context, const KioskHomeScreen())),
-              _tile('Virtual Theater', Icons.theaters_outlined,
-                  () => _open(context, const TheaterHomeScreen())),
               _tile('Wrapped & Recaps', Icons.auto_awesome_rounded,
                   () => _open(context, const FeatureCenterScreen())),
             ],
@@ -231,7 +232,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
         (_) => candidates[random.nextInt(candidates.length)],
       );
       _wheelEntries = _makeWheelEntries(candidates, winner);
-      _wheelWinnerIndex = _wheelEntries.indexWhere((item) => item.id == winner.id);
+      _wheelWinnerIndex =
+          _wheelEntries.indexWhere((item) => item.id == winner.id);
     });
 
     _spinController.reset();
@@ -305,16 +307,16 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
       return type.contains('movie') || type.contains('film');
     }
     if (value == 'TV Episodes') {
-      return type.contains('episode') || type.contains('series') ||
+      return type.contains('episode') ||
+          type.contains('series') ||
           media.seasons.isNotEmpty;
     }
     if (value == 'Music') {
-      return ['song', 'album', 'music', 'track', 'concert']
-          .any(type.contains);
+      return ['song', 'album', 'music', 'track', 'concert'].any(type.contains);
     }
     if (value == 'Specials & Events') {
       return ['special', 'event', 'concert', 'bonus', 'extra', 'performance']
-          .any(type.contains) ||
+              .any(type.contains) ||
           media.isBonusContent;
     }
     if (value == 'Physical') {
@@ -370,8 +372,11 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                 child: UniversalText('Something I Own Physically'),
               ),
             ],
-            onChanged: _isSpinning ? null : (value) => setState(() => mode = value ?? mode),
-            decoration: const InputDecoration(labelText: 'Choose what can be selected'),
+            onChanged: _isSpinning
+                ? null
+                : (value) => setState(() => mode = value ?? mode),
+            decoration:
+                const InputDecoration(labelText: 'Choose what can be selected'),
           ),
           const SizedBox(height: 14),
           DropdownButtonFormField<String>(
@@ -388,7 +393,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
             ],
             onChanged: _isSpinning
                 ? null
-                : (value) => setState(() => animationStyle = value ?? animationStyle),
+                : (value) =>
+                    setState(() => animationStyle = value ?? animationStyle),
             decoration: const InputDecoration(labelText: 'Surprise animation'),
           ),
           const SizedBox(height: 18),
@@ -399,7 +405,9 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
           const SizedBox(height: 18),
           FilledButton.icon(
             onPressed: _isSpinning ? null : pick,
-            icon: Icon(_isSpinning ? Icons.hourglass_top_rounded : Icons.casino_rounded),
+            icon: Icon(_isSpinning
+                ? Icons.hourglass_top_rounded
+                : Icons.casino_rounded),
             label: UniversalText(_isSpinning ? 'SPINNING…' : 'SURPRISE ME'),
           ),
           if (selected != null && !_isSpinning) ...[
@@ -413,10 +421,12 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                     const SizedBox(height: 14),
                     Text(
                       selected!.title,
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+                      style: const TextStyle(
+                          fontSize: 24, fontWeight: FontWeight.w900),
                       textAlign: TextAlign.center,
                     ),
-                    Text(selected!.type, style: const TextStyle(color: Colors.white60)),
+                    Text(selected!.type,
+                        style: const TextStyle(color: Colors.white60)),
                     const SizedBox(height: 12),
                     const UniversalText(
                       'Your pick was selected randomly from the eligible items in your library.',
@@ -431,7 +441,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                           onPressed: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => MediaDetailsScreen(media: selected!),
+                              builder: (_) =>
+                                  MediaDetailsScreen(media: selected!),
                             ),
                           ),
                           icon: const Icon(Icons.play_arrow_rounded),
@@ -460,7 +471,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
       decoration: BoxDecoration(
         color: const Color(0xFF19131F),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.amber.withValues(alpha: .45), width: 1.5),
+        border:
+            Border.all(color: Colors.amber.withValues(alpha: .45), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: Colors.amber.withValues(alpha: _isSpinning ? .18 : .07),
@@ -477,7 +489,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
               Icon(Icons.stars_rounded, color: Colors.amber),
               SizedBox(width: 8),
               Text('THE ENTERTAINMENT JACKPOT',
-                  style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w900, letterSpacing: 1.1)),
               SizedBox(width: 8),
               Icon(Icons.stars_rounded, color: Colors.amber),
             ],
@@ -493,7 +506,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                   decoration: BoxDecoration(
                     color: const Color(0xFF08080B),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.amber.withValues(alpha: .35)),
+                    border:
+                        Border.all(color: Colors.amber.withValues(alpha: .35)),
                   ),
                   child: Column(
                     children: [
@@ -501,12 +515,14 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                         height: 112,
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 100),
-                          transitionBuilder: (child, animation) => SlideTransition(
+                          transitionBuilder: (child, animation) =>
+                              SlideTransition(
                             position: Tween<Offset>(
                               begin: const Offset(0, -1),
                               end: Offset.zero,
                             ).animate(animation),
-                            child: FadeTransition(opacity: animation, child: child),
+                            child: FadeTransition(
+                                opacity: animation, child: child),
                           ),
                           child: item == null
                               ? _slotPlaceholder()
@@ -526,7 +542,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                            fontSize: 11, fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
@@ -536,8 +553,13 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
           ),
           const SizedBox(height: 10),
           Text(
-            _isSpinning ? 'SPINNING FOR YOUR NEXT PICK…' : 'MATCH THREE FOR YOUR NEXT WATCH',
-            style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.w900, letterSpacing: 1),
+            _isSpinning
+                ? 'SPINNING FOR YOUR NEXT PICK…'
+                : 'MATCH THREE FOR YOUR NEXT WATCH',
+            style: const TextStyle(
+                color: Colors.amber,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1),
           ),
         ],
       ),
@@ -549,7 +571,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
         width: double.infinity,
         color: const Color(0xFF28202E),
         alignment: Alignment.center,
-        child: const Icon(Icons.movie_filter_rounded, size: 42, color: Colors.amber),
+        child: const Icon(Icons.movie_filter_rounded,
+            size: 42, color: Colors.amber),
       );
 
   Widget _buildRoulette(List<MediaItem> entries) {
@@ -559,12 +582,14 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
       decoration: BoxDecoration(
         color: const Color(0xFF111923),
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.lightBlueAccent.withValues(alpha: .35)),
+        border:
+            Border.all(color: Colors.lightBlueAccent.withValues(alpha: .35)),
       ),
       child: Column(
         children: [
           const Text('ENTERTAINMENT ROULETTE',
-              style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+              style:
+                  TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
           const SizedBox(height: 10),
           SizedBox(
             width: 300,
@@ -587,7 +612,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                     ),
                   )
                 else
-                  const Icon(Icons.casino_rounded, size: 150, color: Colors.white30),
+                  const Icon(Icons.casino_rounded,
+                      size: 150, color: Colors.white30),
                 Positioned(
                   top: -4,
                   child: Icon(Icons.arrow_drop_down_rounded,
@@ -602,7 +628,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
                     border: Border.all(color: Colors.amber, width: 3),
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(Icons.stars_rounded, color: Colors.amber, size: 28),
+                  child: const Icon(Icons.stars_rounded,
+                      color: Colors.amber, size: 28),
                 ),
               ],
             ),
@@ -610,7 +637,8 @@ class _SurpriseMeScreenState extends State<SurpriseMeScreen>
           const SizedBox(height: 8),
           Text(
             _isSpinning ? 'THE WHEEL IS DECIDING…' : 'SPIN TO REVEAL A TITLE',
-            style: const TextStyle(color: Colors.lightBlueAccent, fontWeight: FontWeight.w900),
+            style: const TextStyle(
+                color: Colors.lightBlueAccent, fontWeight: FontWeight.w900),
           ),
           if (entries.isNotEmpty) ...[
             const SizedBox(height: 10),

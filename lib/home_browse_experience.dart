@@ -6,12 +6,16 @@ class HomeBrowseGenre {
   final String id;
   final String label;
   final List<String> aliases;
+  final String medium;
 
   const HomeBrowseGenre({
     required this.id,
     required this.label,
     required this.aliases,
+    this.medium = 'Video',
   });
+
+  bool get isMusic => medium == 'Music';
 }
 
 class HomeBrowseGenreFacet {
@@ -114,6 +118,24 @@ class HomeBrowseGenreCatalog {
         'live performance',
       ],
     ),
+    HomeBrowseGenre(
+      id: 'country-music',
+      label: 'Country Music',
+      aliases: <String>['country', 'americana', 'bluegrass', 'sertanejo'],
+      medium: 'Music',
+    ),
+    HomeBrowseGenre(
+      id: 'pop-music',
+      label: 'Pop Music',
+      aliases: <String>['pop', 'pop music'],
+      medium: 'Music',
+    ),
+    HomeBrowseGenre(
+      id: 'reggaeton-music',
+      label: 'Reggaeton Music',
+      aliases: <String>['reggaeton', 'reggaetón'],
+      medium: 'Music',
+    ),
   ];
 
   static HomeBrowseGenre? byId(String? id) {
@@ -127,6 +149,7 @@ class HomeBrowseGenreCatalog {
   static bool matches(MediaItem media, String genreId) {
     final genre = byId(genreId);
     if (genre == null) return false;
+    if (genre.isMusic && !_isMusicMedia(media.type)) return false;
     if (genreId == 'music-concerts' && _isMusicMedia(media.type)) {
       return true;
     }
@@ -137,7 +160,13 @@ class HomeBrowseGenreCatalog {
       ...media.themes,
       ...media.tones,
     ];
-    return metadata.any((value) => _matchesAnyAlias(value, genre.aliases));
+    return matchesTags(metadata, genreId);
+  }
+
+  static bool matchesTags(Iterable<String> tags, String genreId) {
+    final genre = byId(genreId);
+    if (genre == null) return false;
+    return tags.any((value) => _matchesAnyAlias(value, genre.aliases));
   }
 
   static List<MediaItem> filter(
@@ -156,7 +185,28 @@ class HomeBrowseGenreCatalog {
     final items = source.toList(growable: false);
     final result = <HomeBrowseGenreFacet>[];
     for (final genre in genres) {
+      if (genre.isMusic) continue;
       final count = items.where((media) => matches(media, genre.id)).length;
+      if (count > 0) {
+        result.add(HomeBrowseGenreFacet(genre: genre, count: count));
+      }
+    }
+    result.sort((a, b) {
+      final byCount = b.count.compareTo(a.count);
+      return byCount != 0
+          ? byCount
+          : a.genre.label.toLowerCase().compareTo(b.genre.label.toLowerCase());
+    });
+    return result;
+  }
+
+  static List<HomeBrowseGenreFacet> musicFacets(
+    Iterable<Iterable<String>> trackGenres,
+  ) {
+    final tracks = trackGenres.map((tags) => tags.toList(growable: false));
+    final result = <HomeBrowseGenreFacet>[];
+    for (final genre in genres.where((entry) => entry.isMusic)) {
+      final count = tracks.where((tags) => matchesTags(tags, genre.id)).length;
       if (count > 0) {
         result.add(HomeBrowseGenreFacet(genre: genre, count: count));
       }

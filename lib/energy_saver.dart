@@ -105,12 +105,12 @@ class EnergySaverController extends ChangeNotifier with WidgetsBindingObserver {
         EnergySaverMode.cinema => const Duration(milliseconds: 300),
       };
 
-  /// Local continue-watching progress is saved less often in Eco mode; the
-  /// player's final position is still saved when playback closes.
+  /// Checkpoint local continue-watching progress frequently so interruptions
+  /// do not discard a large portion of a session.
   Duration get playbackProgressSaveInterval => switch (_mode) {
-        EnergySaverMode.eco => const Duration(seconds: 15),
-        EnergySaverMode.balanced => const Duration(seconds: 10),
-        EnergySaverMode.cinema => const Duration(seconds: 10),
+        EnergySaverMode.eco => const Duration(seconds: 5),
+        EnergySaverMode.balanced => const Duration(seconds: 3),
+        EnergySaverMode.cinema => const Duration(seconds: 3),
       };
 
   /// Scan optional intro/credit markers less frequently in low-work mode.
@@ -128,7 +128,10 @@ class EnergySaverController extends ChangeNotifier with WidgetsBindingObserver {
       };
 
   Future<void> ensureLoaded({String? profileId}) async {
-    final scope = _scopeFor(profileId ?? (_profileScope.isEmpty ? AppController.instance.currentProfile?.id : _profileScope));
+    final scope = _scopeFor(profileId ??
+        (_profileScope.isEmpty
+            ? AppController.instance.currentProfile?.id
+            : _profileScope));
     if (_loaded && _profileScope == scope) return;
     if (_pendingLoad != null) {
       await _pendingLoad;
@@ -164,18 +167,28 @@ class EnergySaverController extends ChangeNotifier with WidgetsBindingObserver {
           orElse: () => EnergySaverMode.eco,
         );
         _applyModeDefaults(_mode);
-        _autoPlayHeroPreviews = data['autoPlayHeroPreviews'] as bool? ?? _autoPlayHeroPreviews;
-        _hoverVideoPreviews = data['hoverVideoPreviews'] as bool? ?? _hoverVideoPreviews;
-        _pauseWhenAppHidden = data['pauseWhenAppHidden'] as bool? ?? _pauseWhenAppHidden;
-        _pauseInactivePageWork = data['pauseInactivePageWork'] as bool? ?? _pauseInactivePageWork;
-        _lowPowerArtworkLoading = data['lowPowerArtworkLoading'] as bool? ?? _lowPowerArtworkLoading;
-        _reduceAnimations = data['reduceAnimations'] as bool? ?? _reduceAnimations;
-        _preferDirectPlay = data['preferDirectPlay'] as bool? ?? _preferDirectPlay;
+        _autoPlayHeroPreviews =
+            data['autoPlayHeroPreviews'] as bool? ?? _autoPlayHeroPreviews;
+        _hoverVideoPreviews =
+            data['hoverVideoPreviews'] as bool? ?? _hoverVideoPreviews;
+        _pauseWhenAppHidden =
+            data['pauseWhenAppHidden'] as bool? ?? _pauseWhenAppHidden;
+        _pauseInactivePageWork =
+            data['pauseInactivePageWork'] as bool? ?? _pauseInactivePageWork;
+        _lowPowerArtworkLoading =
+            data['lowPowerArtworkLoading'] as bool? ?? _lowPowerArtworkLoading;
+        _reduceAnimations =
+            data['reduceAnimations'] as bool? ?? _reduceAnimations;
+        _preferDirectPlay =
+            data['preferDirectPlay'] as bool? ?? _preferDirectPlay;
         _cacheArtwork = data['cacheArtwork'] as bool? ?? _cacheArtwork;
         _oledBlackTheme = data['oledBlackTheme'] as bool? ?? _oledBlackTheme;
-        _estimatedDeviceWatts = _number(data['estimatedDeviceWatts'], 100).clamp(1, 3000).toDouble();
+        _estimatedDeviceWatts = _number(data['estimatedDeviceWatts'], 100)
+            .clamp(1, 3000)
+            .toDouble();
         _hoursPerDay = _number(data['hoursPerDay'], 6).clamp(0, 24).toDouble();
-        _electricityRate = _number(data['electricityRate'], 0.15).clamp(0, 10).toDouble();
+        _electricityRate =
+            _number(data['electricityRate'], 0.15).clamp(0, 10).toDouble();
       } catch (_) {
         // Invalid local preferences are optional; use the low-power Eco defaults.
       }
@@ -272,7 +285,8 @@ class EnergySaverController extends ChangeNotifier with WidgetsBindingObserver {
     double? rate,
   }) async {
     await ensureLoaded();
-    _estimatedDeviceWatts = (watts ?? _estimatedDeviceWatts).clamp(1, 3000).toDouble();
+    _estimatedDeviceWatts =
+        (watts ?? _estimatedDeviceWatts).clamp(1, 3000).toDouble();
     _hoursPerDay = (hoursPerDay ?? _hoursPerDay).clamp(0, 24).toDouble();
     _electricityRate = (rate ?? _electricityRate).clamp(0, 10).toDouble();
     await _save();
@@ -282,21 +296,23 @@ class EnergySaverController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     final scope = _profileScope.isEmpty ? 'guest' : _profileScope;
-    await prefs.setString('$_storagePrefix$scope', jsonEncode(<String, Object>{
-      'mode': _mode.name,
-      'autoPlayHeroPreviews': _autoPlayHeroPreviews,
-      'hoverVideoPreviews': _hoverVideoPreviews,
-      'pauseWhenAppHidden': _pauseWhenAppHidden,
-      'pauseInactivePageWork': _pauseInactivePageWork,
-      'lowPowerArtworkLoading': _lowPowerArtworkLoading,
-      'reduceAnimations': _reduceAnimations,
-      'preferDirectPlay': _preferDirectPlay,
-      'cacheArtwork': _cacheArtwork,
-      'oledBlackTheme': _oledBlackTheme,
-      'estimatedDeviceWatts': _estimatedDeviceWatts,
-      'hoursPerDay': _hoursPerDay,
-      'electricityRate': _electricityRate,
-    }));
+    await prefs.setString(
+        '$_storagePrefix$scope',
+        jsonEncode(<String, Object>{
+          'mode': _mode.name,
+          'autoPlayHeroPreviews': _autoPlayHeroPreviews,
+          'hoverVideoPreviews': _hoverVideoPreviews,
+          'pauseWhenAppHidden': _pauseWhenAppHidden,
+          'pauseInactivePageWork': _pauseInactivePageWork,
+          'lowPowerArtworkLoading': _lowPowerArtworkLoading,
+          'reduceAnimations': _reduceAnimations,
+          'preferDirectPlay': _preferDirectPlay,
+          'cacheArtwork': _cacheArtwork,
+          'oledBlackTheme': _oledBlackTheme,
+          'estimatedDeviceWatts': _estimatedDeviceWatts,
+          'hoursPerDay': _hoursPerDay,
+          'electricityRate': _electricityRate,
+        }));
   }
 
   Future<void> pageChanged(String pageId, {String? profileId}) async {

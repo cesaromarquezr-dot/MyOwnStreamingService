@@ -8,6 +8,32 @@ import '../app_core.dart';
 import '../catalog_poster_image.dart';
 import '../music.dart';
 
+abstract final class PersonalDiscoveryListsStore {
+  static String keyForProfile(String? profileId) {
+    final normalizedId =
+        profileId?.trim().isNotEmpty == true ? profileId!.trim() : 'default';
+    return 'moss_personal_discovery_lists_v1_${Uri.encodeComponent(normalizedId)}';
+  }
+
+  static Future<List<Map<String, dynamic>>> loadForProfile(
+      String? profileId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(keyForProfile(profileId));
+    if (raw == null || raw.isEmpty) return <Map<String, dynamic>>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <Map<String, dynamic>>[];
+      return decoded
+          .whereType<Map>()
+          .map((row) => Map<String, dynamic>.from(row))
+          .where((row) => (row['title']?.toString().trim() ?? '').isNotEmpty)
+          .toList(growable: false);
+    } on FormatException {
+      return <Map<String, dynamic>>[];
+    }
+  }
+}
+
 /// Profile-scoped discovery lists for owned and not-yet-owned media.
 /// Items are metadata reminders only; this screen does not claim to acquire
 /// unowned titles or create playable sources.
@@ -35,8 +61,7 @@ class _PersonalDiscoveryListsScreenState
   String get _profileId => _app.currentProfile?.id.trim().isNotEmpty == true
       ? _app.currentProfile!.id.trim()
       : 'default';
-  String get _key =>
-      'moss_personal_discovery_lists_v1_${Uri.encodeComponent(_profileId)}';
+  String get _key => PersonalDiscoveryListsStore.keyForProfile(_profileId);
 
   @override
   void initState() {
@@ -60,22 +85,7 @@ class _PersonalDiscoveryListsScreenState
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key);
-    final rows = <Map<String, dynamic>>[];
-    if (raw != null) {
-      try {
-        final decoded = jsonDecode(raw);
-        if (decoded is List) {
-          for (final row in decoded.whereType<Map>()) {
-            final map = Map<String, dynamic>.from(row);
-            if ((map['title']?.toString().trim() ?? '').isNotEmpty) {
-              rows.add(map);
-            }
-          }
-        }
-      } catch (_) {}
-    }
+    final rows = await PersonalDiscoveryListsStore.loadForProfile(_profileId);
     if (!mounted) return;
     setState(() {
       _items = rows;

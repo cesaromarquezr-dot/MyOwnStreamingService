@@ -90,3 +90,7 @@ The authenticated support ticket API is documented in `../CUSTOMER_SUPPORT_IIS_A
 ## Real optical-disc imports
 
 For actual disc ripping, configure `ARM_SERVER_URL` to the external ARM worker's web/API URL, plus backend-only `ARM_USERNAME` / `ARM_PASSWORD` where ARM login is enabled. `ARM_DRIVES` can optionally list ARM-reported device paths such as `/dev/sr0`. If `ARM_SERVER_URL` is omitted, real ARM integration is disabled and the app must not treat its own backend API as a ripping worker. See `docs/REAL_DISC_IMPORT_SETUP.md` for storage-sharing, hardware, and test instructions.
+
+## Subscription payment verification
+
+Payment verification fails closed when no server-side provider verifier is configured. The API reports this state as `503 PAYMENT_PROVIDER_UNAVAILABLE`; setting `ARM_MOCK=true` does not enable payment verification. `PAYMENT_MOCK=true` enables the development-only mock verifier and must never be set in production. In mock mode, any non-empty digit sequence can be used as a test transaction ID. Accounts can log in before payment, but login does not activate the subscription; activation still requires successful payment verification. Provider credentials alone do not enable a checkout integration; use a configured server-side provider verifier before accepting payments.

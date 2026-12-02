@@ -168,6 +168,23 @@ class PaymentRoutes {
           'error': 'Payment endpoint not found.',
         },
       );
+    } on PaymentVerificationUnavailableException catch (error, stackTrace) {
+      developer.log(
+        'Payment verification is not configured.',
+        name: 'PaymentRoutes',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      await _sendJson(
+        request.response,
+        HttpStatus.serviceUnavailable,
+        {
+          'success': false,
+          'code': 'PAYMENT_PROVIDER_UNAVAILABLE',
+          'error': error.toString(),
+          'retryable': false,
+        },
+      );
     } catch (error, stackTrace) {
       print('================================================');
       print('[PaymentRoutes] PAYMENT REQUEST ERROR');

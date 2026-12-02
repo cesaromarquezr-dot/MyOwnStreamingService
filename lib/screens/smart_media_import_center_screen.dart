@@ -55,6 +55,13 @@ class SmartMediaImportCenterScreen extends StatelessWidget {
                   const PersonalMediaIntelligenceCenterScreen(initialTab: 1)),
             ),
             _ImportAction(
+              icon: Icons.history_rounded,
+              title: 'Import history and rollback',
+              subtitle:
+                  'Review technical import records and remove an imported catalog entry from this profile without deleting its media file.',
+              onTap: () => _open(context, const DiscImportManifestScreen()),
+            ),
+            _ImportAction(
               icon: Icons.travel_explore_rounded,
               title: 'Search the global movie and TV catalog',
               subtitle:

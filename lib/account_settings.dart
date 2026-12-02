@@ -16,7 +16,7 @@ import 'tv_controller.dart';
 import 'tv_host.dart';
 import 'streaming_upgrade_center.dart';
 import 'user_rating_store.dart';
-import 'interface_experience_studio.dart';
+import 'interface_appearance.dart';
 
 /// Implements the `AccountSettingsScreen` class for this feature or UI component.
 class AccountSettingsScreen extends StatefulWidget {
@@ -343,16 +343,15 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w800)),
                     ListTile(
-                        leading: const Icon(Icons.dashboard_customize_rounded),
-                        title:
-                            const UniversalText('Interface Experience Studio'),
+                        leading: const Icon(Icons.palette_outlined),
+                        title: const UniversalText('Classic Appearance'),
                         subtitle: const UniversalText(
-                            'Choose Classic, Virtual Store, Redbox or Theater and customize each design'),
+                            'Customize the Classic interface appearance'),
                         onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
                                 builder: (_) =>
-                                    const InterfaceExperienceStudioScreen()))),
+                                    const ClassicAppearanceScreen()))),
                     ListTile(
                         leading: const Icon(Icons.high_quality_rounded),
                         title: const UniversalText('Streaming Experience'),
